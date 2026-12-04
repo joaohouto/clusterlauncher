@@ -332,43 +332,43 @@ object LocalMBTilesServer {
     fun buildCockpitStyle(serverPort: Int, isDayHighContrast: Boolean): String {
         val styleName = if (isDayHighContrast) "Cluster Cockpit Day High Contrast" else "Cluster Cockpit Dark"
         val background = if (isDayHighContrast) "#181C24" else "#0E1014"
-        val wood = if (isDayHighContrast) "#1D3126" else "#111814"
-        val sand = if (isDayHighContrast) "#2C2820" else "#1A1813"
-        val wetland = if (isDayHighContrast) "#192D33" else "#0E181B"
-        val residential = if (isDayHighContrast) "#212734" else "#14171E"
-        val commercial = if (isDayHighContrast) "#252C3B" else "#161922"
-        val industrial = if (isDayHighContrast) "#232833" else "#15171D"
-        val park = if (isDayHighContrast) "#21382C" else "#131918"
-        val water = if (isDayHighContrast) "#1E3E66" else "#151F33"
-        val aeroApron = if (isDayHighContrast) "#293040" else "#181C26"
-        val aeroRunway = if (isDayHighContrast) "#8CA0C2" else "#53627E"
-        val aeroTaxiway = if (isDayHighContrast) "#5D6E8A" else "#333D4F"
-        val boundaryCountry = if (isDayHighContrast) "#6E7A94" else "#3B4254"
-        val boundaryState = if (isDayHighContrast) "#505B73" else "#282E3D"
-        val buildingShadow = if (isDayHighContrast) "#0E1118" else "#07080D"
-        val buildingFill = if (isDayHighContrast) "#2E374A" else "#1E2432"
-        val buildingOutline = if (isDayHighContrast) "#505E7A" else "#2E374A"
-        val roadTunnel = if (isDayHighContrast) "#3B4457" else "#1C202B"
-        val railwayBase = if (isDayHighContrast) "#7886A0" else "#424B5D"
-        val railwayTies = if (isDayHighContrast) "#1E232E" else "#11141A"
-        val roadMinor = if (isDayHighContrast) "#5E6B82" else "#28303F"
-        val roadSecondary = if (isDayHighContrast) "#8090AD" else "#354054"
-        val roadPrimary = if (isDayHighContrast) "#A4B6D4" else "#485670"
+        val wood = if (isDayHighContrast) "#1D3126" else "#16221B"
+        val sand = if (isDayHighContrast) "#2C2820" else "#211E18"
+        val wetland = if (isDayHighContrast) "#192D33" else "#132126"
+        val residential = if (isDayHighContrast) "#212734" else "#171C26"
+        val commercial = if (isDayHighContrast) "#252C3B" else "#1B202E"
+        val industrial = if (isDayHighContrast) "#232833" else "#191D26"
+        val park = if (isDayHighContrast) "#21382C" else "#182621"
+        val water = if (isDayHighContrast) "#1E3E66" else "#1A2D4F"
+        val aeroApron = if (isDayHighContrast) "#293040" else "#1E2432"
+        val aeroRunway = if (isDayHighContrast) "#8CA0C2" else "#6A7C9E"
+        val aeroTaxiway = if (isDayHighContrast) "#5D6E8A" else "#445169"
+        val boundaryCountry = if (isDayHighContrast) "#6E7A94" else "#4E5870"
+        val boundaryState = if (isDayHighContrast) "#505B73" else "#374054"
+        val buildingShadow = if (isDayHighContrast) "#0E1118" else "#080A0F"
+        val buildingFill = if (isDayHighContrast) "#2E374A" else "#252E40"
+        val buildingOutline = if (isDayHighContrast) "#505E7A" else "#3D4B66"
+        val roadTunnel = if (isDayHighContrast) "#3B4457" else "#262C3B"
+        val railwayBase = if (isDayHighContrast) "#7886A0" else "#56637A"
+        val railwayTies = if (isDayHighContrast) "#1E232E" else "#151921"
+        val roadMinor = if (isDayHighContrast) "#5E6B82" else "#3B475E"
+        val roadSecondary = if (isDayHighContrast) "#8090AD" else "#4E5E7B"
+        val roadPrimary = if (isDayHighContrast) "#A4B6D4" else "#667A9E"
         val roadCasing = if (isDayHighContrast) "#131720" else "#0D0F14"
-        val roadTrunk = if (isDayHighContrast) "#C4D3EC" else "#5A6A88"
-        val roadMotorway = if (isDayHighContrast) "#E5EEFC" else "#6E80A3"
+        val roadTrunk = if (isDayHighContrast) "#C4D3EC" else "#7F95BA"
+        val roadMotorway = if (isDayHighContrast) "#E5EEFC" else "#9BB2D9"
         val bridgeCasing = if (isDayHighContrast) "#0E1117" else "#07080B"
-        val bridgeDeck = if (isDayHighContrast) "#AEBEDB" else "#52607A"
-        val onewayColor = if (isDayHighContrast) "#D2DDF0" else "#70809C"
+        val bridgeDeck = if (isDayHighContrast) "#AEBEDB" else "#7286A8"
+        val onewayColor = if (isDayHighContrast) "#D2DDF0" else "#92A6C9"
         val haloColor = if (isDayHighContrast) "#12151C" else "#0C0D10"
-        val waterNameColor = if (isDayHighContrast) "#79A6D6" else "#3E5D80"
-        val roadNameMajor = if (isDayHighContrast) "#FFFFFF" else "#DCE3F0"
-        val roadNameMinor = if (isDayHighContrast) "#E8EEF8" else "#A0AABA"
-        val roadRefColor = if (isDayHighContrast) "#FFFFFF" else "#E2E8F0"
-        val aerodromeColor = if (isDayHighContrast) "#BDD0F0" else "#8EA3C7"
-        val poiLabelColor = if (isDayHighContrast) "#F4F7FC" else "#E2E7F0"
-        val placeCityColor = if (isDayHighContrast) "#FFFFFF" else "#F0F3F8"
-        val placeSuburbColor = if (isDayHighContrast) "#CED8EA" else "#8C96A8"
+        val waterNameColor = if (isDayHighContrast) "#79A6D6" else "#5A85B5"
+        val roadNameMajor = if (isDayHighContrast) "#FFFFFF" else "#F0F4FC"
+        val roadNameMinor = if (isDayHighContrast) "#E8EEF8" else "#C0CBE0"
+        val roadRefColor = if (isDayHighContrast) "#FFFFFF" else "#EEF3FA"
+        val aerodromeColor = if (isDayHighContrast) "#BDD0F0" else "#A2B7DB"
+        val poiLabelColor = if (isDayHighContrast) "#F4F7FC" else "#ECF0F7"
+        val placeCityColor = if (isDayHighContrast) "#FFFFFF" else "#F5F7FC"
+        val placeSuburbColor = if (isDayHighContrast) "#CED8EA" else "#AAB7CC"
 
         return """
         {
@@ -885,19 +885,23 @@ object LocalMBTilesServer {
               "filter": ["in", "class", "motorway", "trunk", "primary"],
               "layout": {
                 "symbol-placement": "line",
+                "symbol-spacing": 380,
                 "text-field": "{name}",
                 "text-font": ["Noto Sans Bold"],
                 "text-size": {
                   "base": 1.2,
-                  "stops": [[11, 9.5], [14, 11.5], [17, 13.5]]
+                  "stops": [[11, 10.0], [14, 12.0], [17, 14.0]]
                 },
                 "text-letter-spacing": 0.05,
+                "text-padding": 8,
+                "text-max-angle": 30,
+                "text-keep-upright": true,
                 "text-rotation-alignment": "map"
               },
               "paint": {
                 "text-color": "$roadNameMajor",
                 "text-halo-color": "$haloColor",
-                "text-halo-width": 2.2
+                "text-halo-width": 2.4
               }
             },
             {
@@ -905,23 +909,27 @@ object LocalMBTilesServer {
               "type": "symbol",
               "source": "openmaptiles",
               "source-layer": "transportation_name",
-              "minzoom": 13,
+              "minzoom": 14,
               "filter": ["in", "class", "secondary", "tertiary", "minor", "service", "residential"],
               "layout": {
                 "symbol-placement": "line",
+                "symbol-spacing": 460,
                 "text-field": "{name}",
                 "text-font": ["Noto Sans Regular"],
                 "text-size": {
                   "base": 1.2,
-                  "stops": [[13, 9.0], [15, 11.0], [17, 12.5]]
+                  "stops": [[14, 10.0], [16, 11.5], [17, 13.0]]
                 },
-                "text-letter-spacing": 0.02,
+                "text-letter-spacing": 0.03,
+                "text-padding": 10,
+                "text-max-angle": 30,
+                "text-keep-upright": true,
                 "text-rotation-alignment": "map"
               },
               "paint": {
                 "text-color": "$roadNameMinor",
                 "text-halo-color": "$haloColor",
-                "text-halo-width": 1.8
+                "text-halo-width": 2.1
               }
             },
             {

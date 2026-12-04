@@ -127,6 +127,18 @@
     <string name="empty_folders_subtitle">Insert a USB drive or add songs to storage</string>
     <string name="tracks_count">%1$d tracks</string>
     <string name="folders_count">%1$d folders</string>
+    <plurals name="tracks_count_plural">
+        <item quantity="one">%1$d track</item>
+        <item quantity="other">%1$d tracks</item>
+    </plurals>
+    <plurals name="folders_count_plural">
+        <item quantity="one">%1$d folder</item>
+        <item quantity="other">%1$d folders</item>
+    </plurals>
+    <plurals name="maps_available_plural">
+        <item quantity="one">%1$d file available</item>
+        <item quantity="other">%1$d files available</item>
+    </plurals>
     <string name="select_folder_to_play">Select a folder to play</string>
     <string name="unknown_track">Unknown Track</string>
     <string name="unknown_artist">Unknown Artist</string>
@@ -240,5 +252,10 @@
 
     <!-- Current Street Name Banner on Map Card -->
     <string name="map_show_street_name">Show Current Street on Map</string>
-    <string name="map_show_street_name_desc">Shows the current road name at the top of the home map card</string>
+    <string name="map_show_street_name_desc">Shows the current road name in a fixed strip above the home map card</string>
+    <string name="map_import_mbtiles_help">.mbtiles files contain offline vector (OpenMapTiles) or raster maps for navigation without internet.</string>
+    <string name="map_delete_confirm_title">Delete offline map?</string>
+    <string name="map_delete_confirm_message">The file \"%1$s\" (%2$.1f MB) will be permanently removed from this device.</string>
+    <string name="home_split_ratio_title">Home Media / Map Split Ratio</string>
+    <string name="home_split_ratio_desc">Adjusts the width allocated to the media card versus the map on the home screen</string>
 </resources>

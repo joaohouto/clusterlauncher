@@ -10,11 +10,13 @@ data class FolderEntity(
     val path: String,
     val name: String,
     val trackCount: Int,
-    val lastModified: Long = System.currentTimeMillis()
+    val lastModified: Long = System.currentTimeMillis(),
+    val coverPath: String? = null
 ) {
     fun toDomain(): Folder = Folder(
         path = path,
         name = name,
-        trackCount = trackCount
+        trackCount = trackCount,
+        coverPath = coverPath
     )
 }

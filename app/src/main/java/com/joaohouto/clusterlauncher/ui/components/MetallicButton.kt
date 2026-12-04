@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.joaohouto.clusterlauncher.ui.theme.ClusterTokens
 import com.joaohouto.clusterlauncher.ui.theme.LocalClusterAccent
 import com.joaohouto.clusterlauncher.ui.theme.LocalClusterColors
 import com.joaohouto.clusterlauncher.ui.theme.MetallicIntermediate
@@ -46,10 +47,11 @@ import com.joaohouto.clusterlauncher.ui.theme.TextPrimary
 enum class MetallicButtonStyle {
     Standard,
     Accent,
-    Outlined
+    Outlined,
+    Subtle
 }
 
-private val ButtonShape = RoundedCornerShape(18.dp)
+private val ButtonShape = ClusterTokens.ButtonShape
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -78,27 +80,32 @@ fun MetallicButton(
                 colors = listOf(accent.primary, accent.dark)
             )
             MetallicButtonStyle.Standard -> if (isActive) {
-                Brush.verticalGradient(listOf(colors.metallicIntermediate, colors.surfaceCard))
+                Brush.verticalGradient(listOf(accent.primary.copy(alpha = 0.22f), colors.surfaceCard))
             } else {
                 Brush.verticalGradient(listOf(colors.surfaceCardElevated, colors.backgroundSecondary))
             }
             MetallicButtonStyle.Outlined -> Brush.verticalGradient(
                 colors = listOf(colors.surfaceCard, colors.surfaceCard)
             )
+            MetallicButtonStyle.Subtle -> Brush.verticalGradient(
+                colors = listOf(colors.backgroundSecondary, colors.background)
+            )
         }
     }
 
     val borderStroke = remember(style, isActive, accent, colors) {
         when {
-            isActive -> BorderStroke(1.5.dp, accent.primary)
-            style == MetallicButtonStyle.Accent -> BorderStroke(1.dp, accent.primary.copy(alpha = 0.8f))
-            else -> BorderStroke(1.dp, colors.surfaceCardBorder)
+            isActive -> BorderStroke(ClusterTokens.BorderActive, accent.primary)
+            style == MetallicButtonStyle.Accent -> BorderStroke(ClusterTokens.BorderDefault, accent.primary.copy(alpha = 0.85f))
+            style == MetallicButtonStyle.Subtle -> BorderStroke(ClusterTokens.BorderDefault, colors.surfaceCardBorder.copy(alpha = 0.75f))
+            else -> BorderStroke(ClusterTokens.BorderDefault, colors.surfaceCardBorder)
         }
     }
 
     val contentColor = when {
         isActive -> accent.primary
         style == MetallicButtonStyle.Accent -> accent.onPrimary
+        style == MetallicButtonStyle.Subtle -> colors.textSecondary
         else -> colors.textPrimary
     }
 
@@ -189,6 +196,19 @@ fun MetallicButton(
                         )
                     }
                 }
+            }
+
+            // Indicador geométrico explícito de estado ativo (não depende apenas da cor)
+            if (isActive && style != MetallicButtonStyle.Accent) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = 5.dp)
+                        .width(18.dp)
+                        .height(3.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(accent.primary)
+                )
             }
         }
     }

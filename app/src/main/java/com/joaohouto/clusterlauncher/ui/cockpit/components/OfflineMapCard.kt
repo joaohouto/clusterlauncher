@@ -3,11 +3,6 @@ package com.joaohouto.clusterlauncher.ui.cockpit.components
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -144,112 +139,112 @@ fun OfflineMapCard(
         modifier.defaultMinSize(minHeight = 220.dp)
     }
 
-    Surface(
+    val showStreetStrip = showStreetName && hasPermission && mapState.isMapLoaded && mapState.isVectorMap
+
+    Column(
         modifier = cardModifier
-            .clip(CardShape)
-            .border(BorderStroke(1.dp, colors.surfaceCardBorder), CardShape),
-        shape = CardShape,
-        color = Color.Transparent
     ) {
-        Box(
+        if (showStreetStrip) {
+            CurrentStreetBanner(
+                streetName = currentStreetName,
+                hasGpsFix = locationState.hasFix
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+        }
+
+        Surface(
             modifier = Modifier
-                .background(backgroundBrush)
-                .fillMaxSize()
+                .weight(1f)
+                .fillMaxWidth()
+                .clip(CardShape)
+                .border(BorderStroke(1.dp, colors.surfaceCardBorder), CardShape),
+            shape = CardShape,
+            color = Color.Transparent
         ) {
-            if (!hasPermission) {
-                LocationPermissionBanner(
-                    onRequestPermission = {
-                        permissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
-                    }
-                )
-            } else {
-                Box(
-                    modifier = Modifier.fillMaxSize()
-                ) {
-                    val activeFile = mapState.activeFile
-                    if (mapState.isMapLoaded && activeFile != null && activeFile.exists()) {
-                        androidx.compose.runtime.key(activeFile.absolutePath, activeFile.lastModified(), mapState.isVectorMap) {
-                            if (mapState.isVectorMap) {
-                                MapLibreCardMapView(
-                                    location = locationState,
-                                    activeFile = activeFile,
-                                    followHeading = followHeading,
-                                    is3dPerspective = is3dPerspective,
-                                    showStreetName = showStreetName,
-                                    isMapPaused = isMapPaused,
-                                    onStreetNameChanged = { street -> currentStreetName = street }
+            Box(
+                modifier = Modifier
+                    .background(backgroundBrush)
+                    .fillMaxSize()
+            ) {
+                if (!hasPermission) {
+                    LocationPermissionBanner(
+                        onRequestPermission = {
+                            permissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+                        }
+                    )
+                } else {
+                    Box(
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        val activeFile = mapState.activeFile
+                        if (mapState.isMapLoaded && activeFile != null && activeFile.exists()) {
+                            androidx.compose.runtime.key(activeFile.absolutePath, activeFile.lastModified(), mapState.isVectorMap) {
+                                if (mapState.isVectorMap) {
+                                    MapLibreCardMapView(
+                                        location = locationState,
+                                        activeFile = activeFile,
+                                        followHeading = followHeading,
+                                        is3dPerspective = is3dPerspective,
+                                        showStreetName = showStreetName,
+                                        isMapPaused = isMapPaused,
+                                        onStreetNameChanged = { street -> currentStreetName = street }
+                                    )
+                                } else {
+                                    OsmCardMapView(
+                                        location = locationState,
+                                        activeFile = activeFile,
+                                        isDarkMode = isDarkMode,
+                                        followHeading = followHeading,
+                                        is3dPerspective = is3dPerspective,
+                                        isMapPaused = isMapPaused
+                                    )
+                                }
+                            }
+                        } else {
+                            RadarFallbackView(
+                                location = locationState,
+                                followHeading = followHeading
+                            )
+                        }
+
+                        // Overlay Inferior: Exibido apenas se nenhum mapa offline estiver carregado
+                        if (!mapState.isMapLoaded) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .align(Alignment.BottomStart)
+                                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.no_offline_map),
+                                    color = LocalClusterAccent.current.primary,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Medium
                                 )
-                            } else {
-                                OsmCardMapView(
-                                    location = locationState,
-                                    activeFile = activeFile,
-                                    isDarkMode = isDarkMode,
-                                    followHeading = followHeading,
-                                    is3dPerspective = is3dPerspective,
-                                    isMapPaused = isMapPaused
+
+                                Text(
+                                    text = stringResource(R.string.offline_map_instruction),
+                                    color = TextDisabled,
+                                    fontSize = 10.sp
                                 )
                             }
                         }
-                    } else {
-                        RadarFallbackView(
-                            location = locationState,
-                            followHeading = followHeading
-                        )
-                    }
 
-
-
-                    // Faixa superior flutuante com o nome da rua atual (quando disponível e ativada)
-                    AnimatedVisibility(
-                        visible = showStreetName && !currentStreetName.isNullOrBlank(),
-                        enter = fadeIn() + slideInVertically(initialOffsetY = { -it / 2 }),
-                        exit = fadeOut() + slideOutVertically(targetOffsetY = { -it / 2 }),
-                        modifier = Modifier
-                            .align(Alignment.TopCenter)
-                            .padding(start = 12.dp, end = 12.dp, top = 20.dp)
-                    ) {
-                        CurrentStreetBanner(
-                            streetName = currentStreetName.orEmpty()
-                        )
-                    }
-
-                    // Overlay Inferior: Exibido apenas se nenhum mapa offline estiver carregado
-                    if (!mapState.isMapLoaded) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .align(Alignment.BottomStart)
-                                .padding(horizontal = 12.dp, vertical = 6.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = stringResource(R.string.no_offline_map),
-                                color = LocalClusterAccent.current.primary,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Medium
-                            )
-
-                            Text(
-                                text = stringResource(R.string.offline_map_instruction),
-                                color = TextDisabled,
-                                fontSize = 10.sp
+                        // Camada de clique sobreposta a toda a área do card
+                        if (onMapClick != null) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .clickable(
+                                        interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                                        indication = null
+                                    ) {
+                                        onMapClick()
+                                    }
                             )
                         }
-                    }
-
-                    // Camada de clique sobreposta a toda a área do card
-                    if (onMapClick != null) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .clickable(
-                                    interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
-                                    indication = null
-                                ) {
-                                    onMapClick()
-                                }
-                        )
                     }
                 }
             }
@@ -259,35 +254,55 @@ fun OfflineMapCard(
 
 @Composable
 private fun CurrentStreetBanner(
-    streetName: String,
+    streetName: String?,
+    hasGpsFix: Boolean,
     modifier: Modifier = Modifier
 ) {
     val colors = LocalClusterColors.current
+    val accent = LocalClusterAccent.current
+    val backgroundBrush = remember(colors) {
+        Brush.verticalGradient(
+            colors = listOf(colors.surfaceCard, colors.backgroundSecondary)
+        )
+    }
+
+    val hasStreet = !streetName.isNullOrBlank()
+    val displayText = when {
+        hasStreet -> streetName.orEmpty()
+        !hasGpsFix -> stringResource(R.string.gps_searching)
+        else -> "—"
+    }
 
     Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(14.dp),
-        color = colors.floatingOverlaySurface,
-        border = BorderStroke(1.dp, colors.surfaceCardBorder)
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(CardShape)
+            .border(BorderStroke(1.dp, colors.surfaceCardBorder), CardShape),
+        shape = CardShape,
+        color = Color.Transparent
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+            modifier = Modifier
+                .background(backgroundBrush)
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Icon(
                 imageVector = Icons.Rounded.NearMe,
                 contentDescription = null,
-                tint = colors.textSecondary,
-                modifier = Modifier.size(24.dp)
+                tint = if (hasStreet) accent.primary else colors.textSecondary,
+                modifier = Modifier.size(28.dp)
             )
             Text(
-                text = streetName,
-                color = colors.textPrimary,
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Normal,
+                text = displayText,
+                color = if (hasStreet) colors.textPrimary else colors.textSecondary,
+                fontSize = 28.sp,
+                fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
             )
         }
     }

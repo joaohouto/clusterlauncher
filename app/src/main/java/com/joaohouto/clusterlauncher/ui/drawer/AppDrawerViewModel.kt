@@ -208,6 +208,19 @@ class AppDrawerViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
+    val homeMediaWeightPercent: StateFlow<Int> = dockPreferences.getHomeMediaWeightPercentFlow()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = 35
+        )
+
+    fun setHomeMediaWeightPercent(percent: Int) {
+        viewModelScope.launch {
+            dockPreferences.setHomeMediaWeightPercent(percent)
+        }
+    }
+
     val displayMode: StateFlow<com.joaohouto.clusterlauncher.data.model.DisplayMode> = dockPreferences.getDisplayModeFlow()
         .stateIn(
             scope = viewModelScope,

@@ -78,6 +78,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -110,6 +111,7 @@ import com.joaohouto.clusterlauncher.data.update.AppUpdateManager
 import com.joaohouto.clusterlauncher.data.update.UpdateStatus
 import com.joaohouto.clusterlauncher.media.MediaManager
 import com.joaohouto.clusterlauncher.ui.theme.ALL_ACCENT_THEMES
+import com.joaohouto.clusterlauncher.ui.theme.ClusterTokens
 import com.joaohouto.clusterlauncher.ui.theme.DeepMetallicBackground
 import com.joaohouto.clusterlauncher.ui.theme.LocalClusterAccent
 import com.joaohouto.clusterlauncher.ui.theme.LocalClusterColors
@@ -121,6 +123,7 @@ import com.joaohouto.clusterlauncher.ui.theme.SurfaceCardBorder
 import com.joaohouto.clusterlauncher.ui.theme.TextDisabled
 import com.joaohouto.clusterlauncher.ui.theme.TextPrimary
 import com.joaohouto.clusterlauncher.ui.theme.TextSecondary
+import com.joaohouto.clusterlauncher.ui.theme.clusterSwitchColors
 import com.joaohouto.clusterlauncher.utils.DefaultLauncherHelper
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -159,12 +162,60 @@ internal fun MapsSettingsPanel(
     val scrollState = rememberScrollState()
     val accent = LocalClusterAccent.current.primary
     val colors = LocalClusterColors.current
+    var pendingDeleteMap by remember { mutableStateOf<MapFileInfo?>(null) }
+
+    pendingDeleteMap?.let { mapToDelete ->
+        AlertDialog(
+            onDismissRequest = { pendingDeleteMap = null },
+            containerColor = colors.surfaceCard,
+            titleContentColor = colors.textPrimary,
+            textContentColor = colors.textSecondary,
+            title = {
+                Text(
+                    text = stringResource(R.string.map_delete_confirm_title),
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Text(
+                    text = stringResource(
+                        R.string.map_delete_confirm_message,
+                        mapToDelete.file.name,
+                        mapToDelete.sizeMb
+                    ),
+                    fontSize = 14.sp
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onDeleteMap(mapToDelete)
+                        pendingDeleteMap = null
+                    }
+                ) {
+                    Text(
+                        text = stringResource(R.string.btn_delete_map),
+                        color = accent,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDeleteMap = null }) {
+                    Text(
+                        text = stringResource(R.string.btn_cancel),
+                        color = colors.textSecondary
+                    )
+                }
+            }
+        )
+    }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(scrollState),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         // Topo da Aba: Título e Ações Rápidas
         Row(
@@ -175,14 +226,18 @@ internal fun MapsSettingsPanel(
             Column {
                 Text(
                     text = "Mapas Offline",
-                    color = TextPrimary,
+                    color = colors.textPrimary,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "${mapState.availableMaps.size} arquivo(s) disponível(is)",
-                    color = TextSecondary,
-                    fontSize = 12.sp
+                    text = pluralStringResource(
+                        R.plurals.maps_available_plural,
+                        mapState.availableMaps.size,
+                        mapState.availableMaps.size
+                    ),
+                    color = colors.textSecondary,
+                    fontSize = 13.sp
                 )
             }
 
@@ -190,27 +245,27 @@ internal fun MapsSettingsPanel(
                 // Botão Atualizar Lista
                 Surface(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(ClusterTokens.ChipShape)
                         .clickable { onRefreshClick() },
-                    shape = RoundedCornerShape(8.dp),
-                    color = Color(0xFF1E222B),
-                    border = BorderStroke(1.dp, SurfaceCardBorder)
+                    shape = ClusterTokens.ChipShape,
+                    color = colors.surfaceCardElevated,
+                    border = BorderStroke(ClusterTokens.BorderDefault, colors.surfaceCardBorder)
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Refresh,
                             contentDescription = "Atualizar",
-                            tint = if (isRefreshing) LocalClusterAccent.current.primary else TextSecondary,
-                            modifier = Modifier.size(16.dp)
+                            tint = if (isRefreshing) accent else colors.textSecondary,
+                            modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = if (isRefreshing) "Buscando..." else "Atualizar",
-                            color = TextSecondary,
-                            fontSize = 12.sp,
+                            color = colors.textSecondary,
+                            fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold
                         )
                     }
@@ -219,27 +274,27 @@ internal fun MapsSettingsPanel(
                 // Botão Importar .mbtiles
                 Surface(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(ClusterTokens.ChipShape)
                         .clickable { onImportClick() },
-                    shape = RoundedCornerShape(8.dp),
-                    color = Color(0xFF1E222B),
-                    border = BorderStroke(1.dp, SurfaceCardBorder)
+                    shape = ClusterTokens.ChipShape,
+                    color = colors.surfaceCardElevated,
+                    border = BorderStroke(ClusterTokens.BorderDefault, colors.surfaceCardBorder)
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.FileOpen,
                             contentDescription = "Importar",
-                            tint = TextPrimary,
-                            modifier = Modifier.size(16.dp)
+                            tint = colors.textPrimary,
+                            modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = if (isImporting) "Importando..." else "Importar .mbtiles",
-                            color = TextPrimary,
-                            fontSize = 12.sp,
+                            color = colors.textPrimary,
+                            fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold
                         )
                     }
@@ -247,18 +302,26 @@ internal fun MapsSettingsPanel(
             }
         }
 
-        // Configuração de Orientação e Perspectiva do Mapa
+        // Frase curta de ajuda explicando o que é .mbtiles
+        Text(
+            text = stringResource(R.string.map_import_mbtiles_help),
+            color = colors.textSecondary,
+            fontSize = 13.sp,
+            lineHeight = 18.sp
+        )
+
+        // Configuração de Orientação e Perspectiva do Mapa (local único - sem duplicidade na aba Sistema)
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
+            shape = ClusterTokens.CardCompactShape,
             color = colors.surfaceCard,
-            border = BorderStroke(1.dp, colors.surfaceCardBorder)
+            border = BorderStroke(ClusterTokens.BorderDefault, colors.surfaceCardBorder)
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -267,28 +330,23 @@ internal fun MapsSettingsPanel(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Travar Indicador no Topo (Heading-Up)",
-                            color = TextPrimary,
-                            fontSize = 13.sp,
+                            text = stringResource(R.string.map_follow_heading),
+                            color = colors.textPrimary,
+                            fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = "Seta fixa apontando para cima e mapa rotacionando com o deslocamento do carro",
-                            color = TextDisabled,
-                            fontSize = 11.sp
+                            text = stringResource(R.string.map_follow_heading_desc),
+                            color = colors.textSecondary,
+                            fontSize = 13.sp
                         )
                     }
                     Spacer(modifier = Modifier.width(12.dp))
                     Switch(
                         checked = mapFollowHeading,
                         onCheckedChange = onToggleMapFollowHeading,
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Color.White,
-                            checkedTrackColor = accent,
-                            uncheckedThumbColor = TextDisabled,
-                            uncheckedTrackColor = Color(0xFF1E222B)
-                        )
+                        colors = clusterSwitchColors(accent)
                     )
                 }
 
@@ -300,27 +358,22 @@ internal fun MapsSettingsPanel(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = stringResource(R.string.map_3d_perspective),
-                            color = TextPrimary,
-                            fontSize = 13.sp,
+                            color = colors.textPrimary,
+                            fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = stringResource(R.string.map_3d_perspective_desc),
-                            color = TextDisabled,
-                            fontSize = 11.sp
+                            color = colors.textSecondary,
+                            fontSize = 13.sp
                         )
                     }
                     Spacer(modifier = Modifier.width(12.dp))
                     Switch(
                         checked = map3dPerspective,
                         onCheckedChange = onToggleMap3dPerspective,
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Color.White,
-                            checkedTrackColor = accent,
-                            uncheckedThumbColor = TextDisabled,
-                            uncheckedTrackColor = Color(0xFF1E222B)
-                        )
+                        colors = clusterSwitchColors(accent)
                     )
                 }
 
@@ -332,27 +385,22 @@ internal fun MapsSettingsPanel(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = stringResource(R.string.map_show_street_name),
-                            color = TextPrimary,
-                            fontSize = 13.sp,
+                            color = colors.textPrimary,
+                            fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = stringResource(R.string.map_show_street_name_desc),
-                            color = TextDisabled,
-                            fontSize = 11.sp
+                            color = colors.textSecondary,
+                            fontSize = 13.sp
                         )
                     }
                     Spacer(modifier = Modifier.width(12.dp))
                     Switch(
                         checked = showStreetNameOnMap,
                         onCheckedChange = onToggleShowStreetNameOnMap,
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Color.White,
-                            checkedTrackColor = accent,
-                            uncheckedThumbColor = TextDisabled,
-                            uncheckedTrackColor = Color(0xFF1E222B)
-                        )
+                        colors = clusterSwitchColors(accent)
                     )
                 }
             }
@@ -399,7 +447,7 @@ internal fun MapsSettingsPanel(
                     CleanMapItem(
                         mapInfo = mapInfo,
                         onSelect = { onSelectMap(mapInfo) },
-                        onDelete = { onDeleteMap(mapInfo) }
+                        onDelete = { pendingDeleteMap = mapInfo }
                     )
                 }
             }
@@ -545,22 +593,29 @@ private fun CleanMapItem(
     onDelete: () -> Unit
 ) {
     val accent = LocalClusterAccent.current.primary
-    val borderColor = if (mapInfo.isActive) accent else SurfaceCardBorder
-    val bgColor = if (mapInfo.isActive) accent.copy(alpha = 0.12f) else Color(0xFF101215)
+    val colors = LocalClusterColors.current
+    val borderColor = if (mapInfo.isActive) accent else colors.surfaceCardBorder
+    val bgColor = if (mapInfo.isActive) accent.copy(alpha = 0.14f) else colors.backgroundSecondary
 
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
-            .border(BorderStroke(1.dp, borderColor), RoundedCornerShape(10.dp))
+            .clip(ClusterTokens.ItemShape)
+            .border(
+                BorderStroke(
+                    if (mapInfo.isActive) ClusterTokens.BorderActive else ClusterTokens.BorderDefault,
+                    borderColor
+                ),
+                ClusterTokens.ItemShape
+            )
             .clickable { onSelect() },
-        shape = RoundedCornerShape(10.dp),
+        shape = ClusterTokens.ItemShape,
         color = bgColor
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 10.dp),
+                .padding(start = 14.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -568,19 +623,18 @@ private fun CleanMapItem(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.weight(1f)
             ) {
-                // Ícone indicador ativo / inativo
                 Box(
                     modifier = Modifier
-                        .size(18.dp)
+                        .size(20.dp)
                         .clip(CircleShape)
                         .background(if (mapInfo.isActive) accent else Color.Transparent)
-                        .border(1.5.dp, if (mapInfo.isActive) accent else TextDisabled, CircleShape),
+                        .border(1.5.dp, if (mapInfo.isActive) accent else colors.textSecondary, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     if (mapInfo.isActive) {
                         Box(
                             modifier = Modifier
-                                .size(6.dp)
+                                .size(7.dp)
                                 .clip(CircleShape)
                                 .background(Color.White)
                         )
@@ -589,49 +643,61 @@ private fun CleanMapItem(
 
                 Spacer(modifier = Modifier.width(12.dp))
 
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             text = mapInfo.displayName,
-                            color = if (mapInfo.isActive) TextPrimary else TextSecondary,
-                            fontSize = 14.sp,
-                            fontWeight = if (mapInfo.isActive) FontWeight.Bold else FontWeight.Medium,
+                            color = if (mapInfo.isActive) colors.textPrimary else colors.textSecondary,
+                            fontSize = 15.sp,
+                            fontWeight = if (mapInfo.isActive) FontWeight.Bold else FontWeight.SemiBold,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
-                        // Tag discreta sem cores berrantes
                         Surface(
                             shape = RoundedCornerShape(4.dp),
                             color = Color(0xFF222630),
-                            border = BorderStroke(0.5.dp, Color(0xFF333A48))
+                            border = BorderStroke(0.5.dp, Color(0xFF3E4657))
                         ) {
                             Text(
                                 text = if (mapInfo.isVector) "VETORIAL" else "RASTER",
-                                color = Color(0xFFA0AABA),
-                                fontSize = 9.sp,
+                                color = colors.textSecondary,
+                                fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                             )
                         }
                     }
+                    // Nome real do arquivo para distinguir mapas com mesmo título interno (ex.: OpenMapTiles)
+                    if (!mapInfo.file.name.equals(mapInfo.displayName, ignoreCase = true)) {
+                        Text(
+                            text = mapInfo.file.name,
+                            color = colors.textSecondary,
+                            fontSize = 13.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                     Text(
                         text = String.format(Locale.US, "%.1f MB • %s", mapInfo.sizeMb, mapInfo.formattedDate),
-                        color = TextDisabled,
-                        fontSize = 11.sp
+                        color = colors.textDisabled,
+                        fontSize = 12.sp
                     )
                 }
             }
 
+            Spacer(modifier = Modifier.width(10.dp))
+
             IconButton(
                 onClick = onDelete,
-                modifier = Modifier.size(28.dp)
+                modifier = Modifier.size(ClusterTokens.MinTouchTarget)
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Delete,
                     contentDescription = "Excluir",
-                    tint = TextDisabled,
-                    modifier = Modifier.size(16.dp)
+                    tint = colors.textSecondary,
+                    modifier = Modifier.size(22.dp)
                 )
             }
         }

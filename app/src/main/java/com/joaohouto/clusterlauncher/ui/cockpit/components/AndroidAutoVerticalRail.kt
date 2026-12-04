@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Bluetooth
 import androidx.compose.material.icons.rounded.BluetoothConnected
 import androidx.compose.material.icons.rounded.Dashboard
@@ -33,9 +32,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.joaohouto.clusterlauncher.R
+import com.joaohouto.clusterlauncher.data.model.CarBrand
 import com.joaohouto.clusterlauncher.data.model.DockSlot
 import com.joaohouto.clusterlauncher.data.model.DockSlotType
 import com.joaohouto.clusterlauncher.data.receiver.BluetoothStateReceiver
@@ -43,6 +44,7 @@ import com.joaohouto.clusterlauncher.data.repository.AutomotivePackageResolver
 import com.joaohouto.clusterlauncher.data.update.AppUpdateManager
 import com.joaohouto.clusterlauncher.data.update.UpdateStatus
 import com.joaohouto.clusterlauncher.ui.components.MetallicButton
+import com.joaohouto.clusterlauncher.ui.theme.ClusterTokens
 import com.joaohouto.clusterlauncher.ui.theme.LocalClusterAccent
 import com.joaohouto.clusterlauncher.ui.theme.LocalClusterColors
 import com.joaohouto.clusterlauncher.ui.theme.SurfaceCard
@@ -64,6 +66,7 @@ import com.joaohouto.clusterlauncher.ui.theme.TextSecondary
 fun AndroidAutoVerticalRail(
     dockSlots: List<DockSlot>,
     onSlotLongClick: (DockSlot) -> Unit,
+    selectedCarBrand: CarBrand = CarBrand.ALL_BRANDS.first(),
     onOpenDrawer: () -> Unit = {},
     isDrawerOpen: Boolean = false,
     onBluetoothClick: () -> Unit = {},
@@ -101,7 +104,7 @@ fun AndroidAutoVerticalRail(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween
     ) {
-        // Seção Superior: Botão Apps (Drawer) / Retorno ao Painel
+        // Seção Superior: Logo do Carro (Drawer) / Retorno ao Painel
         Box(
             modifier = Modifier
                 .size(62.dp)
@@ -115,12 +118,21 @@ fun AndroidAutoVerticalRail(
                 .clickable(onClick = onOpenDrawer),
             contentAlignment = Alignment.Center
         ) {
-            Icon(
-                imageVector = if (isDrawerOpen) Icons.Rounded.Dashboard else Icons.Rounded.Apps,
-                contentDescription = stringResource(R.string.apps),
-                tint = accent,
-                modifier = Modifier.size(34.dp)
-            )
+            if (isDrawerOpen) {
+                Icon(
+                    imageVector = Icons.Rounded.Dashboard,
+                    contentDescription = stringResource(R.string.apps),
+                    tint = accent,
+                    modifier = Modifier.size(34.dp)
+                )
+            } else {
+                Icon(
+                    painter = painterResource(id = selectedCarBrand.iconRes),
+                    contentDescription = selectedCarBrand.name,
+                    tint = accent,
+                    modifier = Modifier.size(34.dp)
+                )
+            }
         }
 
         // Seção Central: Botões do Dock (apenas ícones, sem texto)
@@ -147,16 +159,16 @@ fun AndroidAutoVerticalRail(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            val btBorderColor = if (isBluetoothConnected) accent.copy(alpha = 0.75f) else colors.surfaceCardBorder
-            val btBgColor = if (isBluetoothConnected) accent.copy(alpha = 0.18f) else colors.surfaceCard
+            val btBorderColor = if (isBluetoothConnected) ClusterTokens.StatusConnectedGreen.copy(alpha = 0.85f) else colors.metallicBorder
+            val btBgColor = if (isBluetoothConnected) ClusterTokens.StatusConnectedGreen.copy(alpha = 0.16f) else colors.metallicIntermediate
 
-            // Botão Bluetooth (apenas ícone)
+            // Botão Bluetooth com ícone nítido e indicador explícito de estado (verde conectado / cinza desconectado)
             Box(
                 modifier = Modifier
                     .size(56.dp)
                     .clip(CircleShape)
                     .background(btBgColor)
-                    .border(1.dp, btBorderColor, CircleShape)
+                    .border(ClusterTokens.BorderActive, btBorderColor, CircleShape)
                     .combinedClickable(
                         onClick = onBluetoothClick,
                         onLongClick = onBluetoothLongClick
@@ -166,35 +178,55 @@ fun AndroidAutoVerticalRail(
                 Icon(
                     imageVector = if (isBluetoothConnected) Icons.Rounded.BluetoothConnected else Icons.Rounded.Bluetooth,
                     contentDescription = stringResource(R.string.bluetooth),
-                    tint = if (isBluetoothConnected) accent else colors.textDisabled,
+                    tint = Color.White,
                     modifier = Modifier.size(28.dp)
+                )
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = 7.dp, end = 7.dp)
+                        .size(12.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (isBluetoothConnected) {
+                                ClusterTokens.StatusConnectedGreen
+                            } else {
+                                ClusterTokens.StatusDisconnectedGray
+                            }
+                        )
+                        .border(1.5.dp, colors.background, CircleShape)
                 )
             }
 
-            // Botão Configurações (apenas ícone, com indicador de atualização quando disponível)
+            // Botão Configurações (ícone branco nítido + indicador de atualização quando disponível)
             Box(
                 modifier = Modifier
                     .size(56.dp)
                     .clip(CircleShape)
-                    .background(if (hasUpdate) accent.copy(alpha = 0.18f) else colors.surfaceCard)
-                    .border(1.dp, if (hasUpdate) accent else colors.surfaceCardBorder, CircleShape)
+                    .background(if (hasUpdate) accent.copy(alpha = 0.22f) else colors.metallicIntermediate)
+                    .border(
+                        ClusterTokens.BorderActive,
+                        if (hasUpdate) accent else colors.metallicBorder,
+                        CircleShape
+                    )
                     .clickable(onClick = onSettingsClick),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Settings,
                     contentDescription = stringResource(R.string.settings),
-                    tint = if (hasUpdate) accent else colors.textSecondary,
+                    tint = Color.White,
                     modifier = Modifier.size(28.dp)
                 )
                 if (hasUpdate) {
                     Box(
                         modifier = Modifier
                             .align(Alignment.TopEnd)
-                            .padding(top = 8.dp, end = 8.dp)
-                            .size(10.dp)
+                            .padding(top = 7.dp, end = 7.dp)
+                            .size(12.dp)
                             .clip(CircleShape)
                             .background(accent)
+                            .border(1.5.dp, colors.background, CircleShape)
                     )
                 }
             }

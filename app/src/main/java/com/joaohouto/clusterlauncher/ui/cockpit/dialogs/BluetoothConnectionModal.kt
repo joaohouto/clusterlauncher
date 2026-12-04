@@ -676,34 +676,35 @@ private fun PairedDeviceRow(
                 )
             }
 
+            val accentTheme = LocalClusterAccent.current
             Surface(
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
                     .clickable(onClick = onToggleConnect),
                 shape = RoundedCornerShape(8.dp),
-                color = if (device.isConnected) colors.surfaceCardElevated else accent.copy(alpha = 0.18f),
+                color = if (device.isConnected) colors.surfaceCardElevated else accentTheme.primary,
                 border = BorderStroke(
                     1.dp,
-                    if (device.isConnected) colors.surfaceCardBorder else accent.copy(alpha = 0.55f)
+                    if (device.isConnected) colors.metallicBorder else accentTheme.primary
                 )
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
                     Icon(
                         imageVector = if (device.isConnected) Icons.Rounded.LinkOff else Icons.Rounded.Link,
                         contentDescription = null,
-                        tint = if (device.isConnected) colors.textPrimary else accent,
-                        modifier = Modifier.size(14.dp)
+                        tint = if (device.isConnected) colors.textPrimary else accentTheme.onPrimary,
+                        modifier = Modifier.size(15.dp)
                     )
                     Text(
                         text = stringResource(
                             if (device.isConnected) R.string.bt_btn_disconnect else R.string.bt_btn_connect
                         ),
-                        color = if (device.isConnected) colors.textPrimary else accent,
-                        fontSize = 11.sp,
+                        color = if (device.isConnected) colors.textPrimary else accentTheme.onPrimary,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -773,17 +774,18 @@ private fun DiscoveredDeviceRow(
                 )
             }
 
+            val accentTheme = LocalClusterAccent.current
             Surface(
                 shape = RoundedCornerShape(8.dp),
-                color = accent.copy(alpha = 0.16f),
-                border = BorderStroke(1.dp, accent.copy(alpha = 0.5f))
+                color = accentTheme.primary,
+                border = BorderStroke(1.dp, accentTheme.primary)
             ) {
                 Text(
                     text = stringResource(R.string.bt_btn_pair),
-                    color = accent,
-                    fontSize = 11.sp,
+                    color = accentTheme.onPrimary,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
                 )
             }
         }

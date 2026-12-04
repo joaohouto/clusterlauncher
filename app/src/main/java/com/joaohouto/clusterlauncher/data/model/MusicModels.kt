@@ -8,7 +8,8 @@ import java.util.Locale
 data class Folder(
     val path: String,
     val name: String,
-    val trackCount: Int
+    val trackCount: Int,
+    val coverPath: String? = null
 ) {
     val isUsbOrExternal: Boolean
         get() {
@@ -35,8 +36,23 @@ data class Track(
     val album: String,
     val durationMs: Long,
     val folderPath: String,
-    val trackNumber: Int = 0
+    val trackNumber: Int = 0,
+    val isVideo: Boolean = false
 ) {
     val contentUri: Uri
         get() = Uri.parse(uri)
+
+    companion object {
+        val AUDIO_EXTENSIONS = setOf("mp3", "flac", "wav", "m4a", "aac", "ogg", "opus")
+        val VIDEO_EXTENSIONS = setOf("mp4", "mkv", "webm", "mov", "m4v", "avi", "3gp")
+
+        fun isVideoPath(pathOrName: String?): Boolean {
+            if (pathOrName.isNullOrBlank()) return false
+            val clean = pathOrName.substringBefore('?').substringBefore('#')
+            val lastSegment = clean.substringAfterLast('/').substringAfterLast('\\')
+            if (!lastSegment.contains('.')) return false
+            val ext = lastSegment.substringAfterLast('.').lowercase(Locale.ROOT)
+            return ext in VIDEO_EXTENSIONS
+        }
+    }
 }

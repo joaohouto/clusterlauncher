@@ -130,6 +130,8 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private val bluetoothStateReceiver = BluetoothStateReceiver()
+
     private val requestAudioPermissionsLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) {
@@ -155,6 +157,23 @@ class MainActivity : ComponentActivity() {
         com.joaohouto.clusterlauncher.ui.cockpit.components.MapLibreMapHelper.initMapLibre(this)
         lifecycleScope.launch(Dispatchers.IO) {
             MBTilesRepository.initialize(this@MainActivity)
+        }
+
+        try {
+            val btFilter = IntentFilter().apply {
+                addAction(android.bluetooth.BluetoothAdapter.ACTION_STATE_CHANGED)
+                addAction(android.bluetooth.BluetoothAdapter.ACTION_CONNECTION_STATE_CHANGED)
+                addAction(android.bluetooth.BluetoothDevice.ACTION_ACL_CONNECTED)
+                addAction(android.bluetooth.BluetoothDevice.ACTION_ACL_DISCONNECTED)
+            }
+            ContextCompat.registerReceiver(
+                this,
+                bluetoothStateReceiver,
+                btFilter,
+                ContextCompat.RECEIVER_EXPORTED
+            )
+        } catch (e: Exception) {
+            Log.w("MainActivity", "Failed to register bluetoothStateReceiver", e)
         }
 
         try {
@@ -249,6 +268,10 @@ class MainActivity : ComponentActivity() {
             unregisterReceiver(packageChangeReceiver)
         } catch (_: Exception) {
         }
+        try {
+            unregisterReceiver(bluetoothStateReceiver)
+        } catch (_: Exception) {
+        }
     }
 
     private fun checkAndRequestAudioStoragePermissions() {
@@ -259,6 +282,16 @@ class MainActivity : ComponentActivity() {
                 != PackageManager.PERMISSION_GRANTED
             ) {
                 permissions.add(Manifest.permission.READ_MEDIA_AUDIO)
+            }
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_VIDEO)
+                != PackageManager.PERMISSION_GRANTED
+            ) {
+                permissions.add(Manifest.permission.READ_MEDIA_VIDEO)
+            }
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_IMAGES)
+                != PackageManager.PERMISSION_GRANTED
+            ) {
+                permissions.add(Manifest.permission.READ_MEDIA_IMAGES)
             }
         } else {
             if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_EXTERNAL_STORAGE)
@@ -319,6 +352,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        BluetoothStateReceiver.checkInitialBluetoothState(this)
         val hasPermission = NotificationListenerHelper.isNotificationListenerEnabled(this)
         MediaManager.setPermissionGranted(hasPermission)
         AppUpdateManager.onActivityResumed(this)
@@ -406,6 +440,7 @@ private fun LauncherMainContent(
     val swapCockpitColumns by viewModel.swapCockpitColumns.collectAsState()
     val hideMediaWhenNotPlaying by viewModel.hideMediaWhenNotPlaying.collectAsState()
     val uiScalePercent by viewModel.uiScalePercent.collectAsState()
+    val homeMediaWeightPercent by viewModel.homeMediaWeightPercent.collectAsState()
     val displayMode by viewModel.displayMode.collectAsState()
     val colors = LocalClusterColors.current
 
@@ -444,6 +479,7 @@ private fun LauncherMainContent(
         CockpitScreen(
             dockSlots = dockSlots,
             onSlotLongClick = { slot -> activeSlotForPicker = slot },
+            selectedCarBrand = selectedCarBrand,
             onOpenDrawer = {
                 isAndroidAutoDrawerOpen = !isAndroidAutoDrawerOpen
             },
@@ -472,6 +508,7 @@ private fun LauncherMainContent(
             isMapPaused = showFullScreenMap || showPlayer || isAndroidAutoDrawerOpen,
             fullScreenMode = fullScreenMode,
             swapCockpitColumns = swapCockpitColumns,
+            homeMediaWeightPercent = homeMediaWeightPercent,
             hideMediaWhenNotPlaying = hideMediaWhenNotPlaying,
             isMediaCardDismissed = isMediaCardDismissed,
             onDismissMediaCard = {
@@ -553,6 +590,8 @@ private fun LauncherMainContent(
                 onToggleHideMediaWhenNotPlaying = { viewModel.setHideMediaWhenNotPlaying(it) },
                 uiScalePercent = uiScalePercent,
                 onSelectUiScalePercent = { viewModel.setUiScalePercent(it) },
+                homeMediaWeightPercent = homeMediaWeightPercent,
+                onSelectHomeMediaWeightPercent = { viewModel.setHomeMediaWeightPercent(it) },
                 bluetoothPackage = bluetoothPackage,
                 onSelectBluetoothPackage = { viewModel.setBluetoothPackage(it) },
                 onOpenBluetoothPicker = { showBluetoothPicker = true },

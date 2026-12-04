@@ -126,7 +126,6 @@ object MapLibreMapHelper {
         val cx = size / 2f
         val cy = size / 2f
 
-        // 1. Halo de sombra externa suave em 2 camadas para destacar sobre qualquer rua
         val outerShadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.argb(45, 0, 0, 0)
             style = Paint.Style.FILL
@@ -138,7 +137,6 @@ object MapLibreMapHelper {
         canvas.drawCircle(cx, cy + 1.2f * s, 24.5f * s, outerShadowPaint)
         canvas.drawCircle(cx, cy + 0.8f * s, 22.0f * s, innerShadowPaint)
 
-        // 2. Círculo principal preenchido com a cor do tema (estilo Android Auto)
         val circlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = primaryColor
             style = Paint.Style.FILL
@@ -146,7 +144,6 @@ object MapLibreMapHelper {
         val circleRadius = 20.5f * s
         canvas.drawCircle(cx, cy, circleRadius, circlePaint)
 
-        // Borda sutil translúcida para acabamento em alta definição
         val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.argb(65, 255, 255, 255)
             style = Paint.Style.STROKE
@@ -154,13 +151,11 @@ object MapLibreMapHelper {
         }
         canvas.drawCircle(cx, cy, circleRadius - 0.6f * s, borderPaint)
 
-        // 3. Seta de navegação (chevron) branca centralizada dentro do círculo
         val arrowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.WHITE
             style = Paint.Style.FILL
             pathEffect = CornerPathEffect(1.6f * s)
         }
-
         val arrowPath = Path().apply {
             moveTo(cx, cy - 11.5f * s)
             lineTo(cx + 9.5f * s, cy + 9.0f * s)
@@ -168,9 +163,7 @@ object MapLibreMapHelper {
             lineTo(cx - 9.5f * s, cy + 9.0f * s)
             close()
         }
-
         canvas.drawPath(arrowPath, arrowPaint)
-
         return bitmap
     }
 
@@ -252,7 +245,6 @@ object MapLibreMapHelper {
         val style = map.style ?: return
         if (!style.isFullyLoaded) return
 
-        // Se a cor de destaque mudou, recria e atualiza imediatamente o bitmap no atlas de texturas
         if (styleAccentCache[style.hashCode()] != primaryColor) {
             styleAccentCache[style.hashCode()] = primaryColor
             val density = context.resources.displayMetrics.density

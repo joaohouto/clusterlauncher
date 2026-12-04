@@ -3,6 +3,7 @@ package com.joaohouto.clusterlauncher.ui.player
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.media3.common.Player
 import com.joaohouto.clusterlauncher.data.model.Track
 import com.joaohouto.clusterlauncher.data.repository.MusicRepository
 import com.joaohouto.clusterlauncher.player.PlaybackUiState
@@ -27,6 +28,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
 
     val playbackState: StateFlow<PlaybackUiState> = playerController.uiState
     val currentPosition: StateFlow<Long> = playerController.currentPosition
+    val activePlayer: StateFlow<Player?> = playerController.activePlayerFlow
 
     val currentFolderTracks: StateFlow<List<Track>> = playbackState
         .map { it.currentTrack?.folderPath }

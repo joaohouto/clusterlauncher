@@ -15,10 +15,10 @@ val NeedleRed = Color(0xFFE61924)
 val NeedleRedDark = Color(0xFFB0121B)
 val NeedleRedGlow = Color(0x33E61924)
 
-// Typography (Base / Night defaults)
+// Typography (Base / Night defaults - WCAG AA >= 4.5:1 sobre cards escuros)
 val TextPrimary = Color(0xFFFFFFFF)
-val TextSecondary = Color(0xFF9A9DA6)
-val TextDisabled = Color(0xFF555963)
+val TextSecondary = Color(0xFFB8BECB)
+val TextDisabled = Color(0xFF8E95A4)
 
 // Progress Bar
 val TrackRail = Color(0xFF262930)
@@ -58,8 +58,8 @@ val NightClusterPalette = ClusterColorPalette(
     metallicIntermediate = Color(0xFF2E323A),
     metallicBorder = Color(0xFF3A3F47),
     textPrimary = Color(0xFFFFFFFF),
-    textSecondary = Color(0xFF9A9DA6),
-    textDisabled = Color(0xFF555963),
+    textSecondary = Color(0xFFB8BECB),
+    textDisabled = Color(0xFF8E95A4),
     trackRail = Color(0xFF262930),
     sidebarBackground = Color(0xFF0A0C0F),
     floatingOverlaySurface = Color(0xEE181A1F),
@@ -77,8 +77,8 @@ val DayHighContrastClusterPalette = ClusterColorPalette(
     metallicIntermediate = Color(0xFF3B4352),
     metallicBorder = Color(0xFF5D687D),
     textPrimary = Color(0xFFFFFFFF),
-    textSecondary = Color(0xFFD2D9E6),
-    textDisabled = Color(0xFF949EB0),
+    textSecondary = Color(0xFFDDE3F0),
+    textDisabled = Color(0xFFAAB4C7),
     trackRail = Color(0xFF4A5466),
     sidebarBackground = Color(0xFF181C24),
     floatingOverlaySurface = Color(0xF2262C37),

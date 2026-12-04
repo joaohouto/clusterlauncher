@@ -46,6 +46,7 @@ import com.joaohouto.clusterlauncher.ui.theme.SurfaceCard
 import com.joaohouto.clusterlauncher.ui.theme.SurfaceCardBorder
 import com.joaohouto.clusterlauncher.ui.theme.TextPrimary
 import com.joaohouto.clusterlauncher.ui.theme.TextSecondary
+import com.joaohouto.clusterlauncher.ui.theme.clusterSwitchColors
 import kotlin.math.roundToInt
 
 @Composable
@@ -318,21 +319,15 @@ private fun EqualizerSettingsCard(
                     )
                     Text(
                         text = "Ajuste fino de graves, médios e agudos com presets automotivos.",
-                        color = TextSecondary,
-                        fontSize = 12.sp
+                        color = colors.textSecondary,
+                        fontSize = 13.sp
                     )
                 }
 
                 Switch(
                     checked = isEqEnabled,
                     onCheckedChange = onToggleEqEnabled,
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = Color.White,
-                        checkedTrackColor = accent.primary,
-                        uncheckedThumbColor = TextSecondary,
-                        uncheckedTrackColor = MetallicIntermediate,
-                        uncheckedBorderColor = SurfaceCardBorder
-                    )
+                    colors = clusterSwitchColors(accent.primary)
                 )
             }
 
@@ -465,21 +460,15 @@ private fun AudioToggleCard(
                 )
                 Text(
                     text = subtitle,
-                    color = TextSecondary,
-                    fontSize = 12.sp
+                    color = colors.textSecondary,
+                    fontSize = 13.sp
                 )
             }
 
             Switch(
                 checked = checked,
                 onCheckedChange = onCheckedChange,
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = Color.White,
-                    checkedTrackColor = accent.primary,
-                    uncheckedThumbColor = TextSecondary,
-                    uncheckedTrackColor = MetallicIntermediate,
-                    uncheckedBorderColor = SurfaceCardBorder
-                )
+                colors = clusterSwitchColors(accent.primary)
             )
         }
     }

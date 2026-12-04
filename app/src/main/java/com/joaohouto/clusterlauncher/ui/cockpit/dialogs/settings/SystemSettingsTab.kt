@@ -110,6 +110,7 @@ import com.joaohouto.clusterlauncher.data.update.AppUpdateManager
 import com.joaohouto.clusterlauncher.data.update.UpdateStatus
 import com.joaohouto.clusterlauncher.media.MediaManager
 import com.joaohouto.clusterlauncher.ui.theme.ALL_ACCENT_THEMES
+import com.joaohouto.clusterlauncher.ui.theme.ClusterTokens
 import com.joaohouto.clusterlauncher.ui.theme.DeepMetallicBackground
 import com.joaohouto.clusterlauncher.ui.theme.LocalClusterAccent
 import com.joaohouto.clusterlauncher.ui.theme.LocalClusterColors
@@ -118,6 +119,7 @@ import com.joaohouto.clusterlauncher.ui.theme.MetallicIntermediate
 import com.joaohouto.clusterlauncher.ui.theme.NeedleRed
 import com.joaohouto.clusterlauncher.ui.theme.SurfaceCard
 import com.joaohouto.clusterlauncher.ui.theme.SurfaceCardBorder
+import com.joaohouto.clusterlauncher.ui.theme.clusterSwitchColors
 import com.joaohouto.clusterlauncher.ui.theme.TextDisabled
 import com.joaohouto.clusterlauncher.ui.theme.TextPrimary
 import com.joaohouto.clusterlauncher.ui.theme.TextSecondary
@@ -137,14 +139,8 @@ internal fun SystemSettingsPanel(
     onInstallReadyApk: (java.io.File) -> Unit = {},
     showMapOnHome: Boolean,
     onToggleShowMap: (Boolean) -> Unit,
-    isMapDarkMode: Boolean,
-    onToggleMapDarkMode: (Boolean) -> Unit,
-    mapFollowHeading: Boolean,
-    onToggleMapFollowHeading: (Boolean) -> Unit,
-    map3dPerspective: Boolean = true,
-    onToggleMap3dPerspective: (Boolean) -> Unit = {},
-    showStreetNameOnMap: Boolean = true,
-    onToggleShowStreetNameOnMap: (Boolean) -> Unit = {},
+    homeMediaWeightPercent: Int = 35,
+    onSelectHomeMediaWeightPercent: (Int) -> Unit = {},
     fullScreenMode: Boolean,
     onToggleFullScreenMode: (Boolean) -> Unit,
     swapCockpitColumns: Boolean = false,
@@ -222,85 +218,66 @@ internal fun SystemSettingsPanel(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(text = stringResource(R.string.show_map_on_home), color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                        Text(text = stringResource(R.string.show_map_on_home_desc), color = TextDisabled, fontSize = 11.sp)
+                        Text(text = stringResource(R.string.show_map_on_home), color = colors.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                        Text(text = stringResource(R.string.show_map_on_home_desc), color = colors.textSecondary, fontSize = 13.sp)
                     }
                     Switch(
                         checked = showMapOnHome,
                         onCheckedChange = onToggleShowMap,
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Color.White,
-                            checkedTrackColor = accent,
-                            uncheckedThumbColor = TextDisabled,
-                            uncheckedTrackColor = Color(0xFF1E222B)
-                        )
+                        colors = clusterSwitchColors(accent)
                     )
                 }
 
-                // Toggle: Travar Indicador no Topo (Heading-Up)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(text = stringResource(R.string.map_follow_heading), color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                        Text(text = stringResource(R.string.map_follow_heading_desc), color = TextDisabled, fontSize = 11.sp)
+                // Seletor: Proporção Mídia / Mapa na Home (dá mais espaço ao mapa se desejado)
+                if (showMapOnHome) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Column {
+                            Text(
+                                text = stringResource(R.string.home_split_ratio_title),
+                                color = colors.textPrimary,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                            Text(
+                                text = stringResource(R.string.home_split_ratio_desc),
+                                color = colors.textSecondary,
+                                fontSize = 13.sp
+                            )
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            listOf(30, 35, 40, 50).forEach { mediaPct ->
+                                val mapPct = 100 - mediaPct
+                                val isSelected = homeMediaWeightPercent == mediaPct
+                                Surface(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(ClusterTokens.ChipShape)
+                                        .clickable { onSelectHomeMediaWeightPercent(mediaPct) },
+                                    shape = ClusterTokens.ChipShape,
+                                    color = if (isSelected) accent.copy(alpha = 0.20f) else colors.backgroundSecondary,
+                                    border = BorderStroke(
+                                        if (isSelected) ClusterTokens.BorderActive else ClusterTokens.BorderDefault,
+                                        if (isSelected) accent else colors.surfaceCardBorder
+                                    )
+                                ) {
+                                    Text(
+                                        text = "$mediaPct / $mapPct",
+                                        color = if (isSelected) colors.textPrimary else colors.textSecondary,
+                                        fontSize = 13.sp,
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                        textAlign = TextAlign.Center,
+                                        modifier = Modifier.padding(vertical = 10.dp)
+                                    )
+                                }
+                            }
+                        }
                     }
-                    Switch(
-                        checked = mapFollowHeading,
-                        onCheckedChange = onToggleMapFollowHeading,
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Color.White,
-                            checkedTrackColor = accent,
-                            uncheckedThumbColor = TextDisabled,
-                            uncheckedTrackColor = Color(0xFF1E222B)
-                        )
-                    )
-                }
-
-                // Toggle: Visão 3D de Navegação (Estilo Android Auto)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(text = stringResource(R.string.map_3d_perspective), color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                        Text(text = stringResource(R.string.map_3d_perspective_desc), color = TextDisabled, fontSize = 11.sp)
-                    }
-                    Switch(
-                        checked = map3dPerspective,
-                        onCheckedChange = onToggleMap3dPerspective,
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Color.White,
-                            checkedTrackColor = accent,
-                            uncheckedThumbColor = TextDisabled,
-                            uncheckedTrackColor = Color(0xFF1E222B)
-                        )
-                    )
-                }
-
-                // Toggle: Exibir Rua Atual no Card do Mapa
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(text = stringResource(R.string.map_show_street_name), color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                        Text(text = stringResource(R.string.map_show_street_name_desc), color = TextDisabled, fontSize = 11.sp)
-                    }
-                    Switch(
-                        checked = showStreetNameOnMap,
-                        onCheckedChange = onToggleShowStreetNameOnMap,
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Color.White,
-                            checkedTrackColor = accent,
-                            uncheckedThumbColor = TextDisabled,
-                            uncheckedTrackColor = Color(0xFF1E222B)
-                        )
-                    )
                 }
 
                 // Toggle: Modo Tela Cheia Imersivo
@@ -310,18 +287,13 @@ internal fun SystemSettingsPanel(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(text = stringResource(R.string.fullscreen_mode), color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                        Text(text = stringResource(R.string.fullscreen_mode_desc), color = TextDisabled, fontSize = 11.sp)
+                        Text(text = stringResource(R.string.fullscreen_mode), color = colors.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                        Text(text = stringResource(R.string.fullscreen_mode_desc), color = colors.textSecondary, fontSize = 13.sp)
                     }
                     Switch(
                         checked = fullScreenMode,
                         onCheckedChange = onToggleFullScreenMode,
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Color.White,
-                            checkedTrackColor = accent,
-                            uncheckedThumbColor = TextDisabled,
-                            uncheckedTrackColor = Color(0xFF1E222B)
-                        )
+                        colors = clusterSwitchColors(accent)
                     )
                 }
 
@@ -334,25 +306,20 @@ internal fun SystemSettingsPanel(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = stringResource(R.string.swap_columns_title),
-                            color = TextPrimary,
-                            fontSize = 13.sp,
+                            color = colors.textPrimary,
+                            fontSize = 14.sp,
                             fontWeight = FontWeight.Medium
                         )
                         Text(
                             text = stringResource(R.string.swap_columns_desc),
-                            color = TextDisabled,
-                            fontSize = 11.sp
+                            color = colors.textSecondary,
+                            fontSize = 13.sp
                         )
                     }
                     Switch(
                         checked = swapCockpitColumns,
                         onCheckedChange = onToggleSwapCockpitColumns,
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Color.White,
-                            checkedTrackColor = accent,
-                            uncheckedThumbColor = TextDisabled,
-                            uncheckedTrackColor = Color(0xFF1E222B)
-                        )
+                        colors = clusterSwitchColors(accent)
                     )
                 }
 
@@ -365,25 +332,20 @@ internal fun SystemSettingsPanel(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = stringResource(R.string.hide_media_not_playing_title),
-                            color = TextPrimary,
-                            fontSize = 13.sp,
+                            color = colors.textPrimary,
+                            fontSize = 14.sp,
                             fontWeight = FontWeight.Medium
                         )
                         Text(
                             text = stringResource(R.string.hide_media_not_playing_desc),
-                            color = TextDisabled,
-                            fontSize = 11.sp
+                            color = colors.textSecondary,
+                            fontSize = 13.sp
                         )
                     }
                     Switch(
                         checked = hideMediaWhenNotPlaying,
                         onCheckedChange = onToggleHideMediaWhenNotPlaying,
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Color.White,
-                            checkedTrackColor = accent,
-                            uncheckedThumbColor = TextDisabled,
-                            uncheckedTrackColor = Color(0xFF1E222B)
-                        )
+                        colors = clusterSwitchColors(accent)
                     )
                 }
 
@@ -997,20 +959,15 @@ private fun AppUpdatesCard(
                     )
                     Text(
                         text = stringResource(R.string.update_auto_check_subtitle),
-                        color = TextDisabled,
-                        fontSize = 11.sp
+                        color = LocalClusterColors.current.textSecondary,
+                        fontSize = 13.sp
                     )
                 }
                 Spacer(modifier = Modifier.width(12.dp))
                 Switch(
                     checked = autoCheckUpdates,
                     onCheckedChange = onToggleAutoCheckUpdates,
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = Color.White,
-                        checkedTrackColor = accent,
-                        uncheckedThumbColor = TextDisabled,
-                        uncheckedTrackColor = Color(0xFF1E222B)
-                    )
+                    colors = clusterSwitchColors(accent)
                 )
             }
         }

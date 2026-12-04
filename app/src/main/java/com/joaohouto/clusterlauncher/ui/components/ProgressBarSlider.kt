@@ -36,8 +36,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.joaohouto.clusterlauncher.BuildConfig
 import com.joaohouto.clusterlauncher.player.PlayerController
+import com.joaohouto.clusterlauncher.ui.theme.ClusterTokens
 import com.joaohouto.clusterlauncher.ui.theme.LocalClusterAccent
-import com.joaohouto.clusterlauncher.ui.theme.TextSecondary
+import com.joaohouto.clusterlauncher.ui.theme.LocalClusterColors
 import com.joaohouto.clusterlauncher.ui.theme.TrackRail
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -111,11 +112,17 @@ fun ProgressBarSlider(
         livePositionMs.coerceIn(0L, validDuration)
     }
 
+    val colors = LocalClusterColors.current
     val remainingMs = (validDuration - displayedElapsedMs).coerceAtLeast(0L)
     val elapsedSec = displayedElapsedMs / 1000L
     val remainingSec = remainingMs / 1000L
-    val formattedElapsed = remember(elapsedSec) { formatTimeSeconds(elapsedSec) }
-    val formattedRemaining = remember(remainingSec) { "-${formatTimeSeconds(remainingSec)}" }
+    val useHourFormat = (validDuration / 1000L) >= 3600L
+    val formattedElapsed = remember(elapsedSec, useHourFormat) {
+        ClusterTokens.formatMediaTime(elapsedSec, forceHours = useHourFormat)
+    }
+    val formattedRemaining = remember(remainingSec, useHourFormat) {
+        "-${ClusterTokens.formatMediaTime(remainingSec, forceHours = useHourFormat)}"
+    }
 
     Column(
         modifier = modifier.fillMaxWidth()
@@ -123,12 +130,12 @@ fun ProgressBarSlider(
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(36.dp)
+                .height(ClusterTokens.MinTouchTarget)
                 .pointerInput(validDuration) {
                     awaitEachGesture {
                         try {
                             val down = awaitFirstDown(requireUnconsumed = false)
-                            val thumbRadius = 8.dp.toPx()
+                            val thumbRadius = 11.dp.toPx()
                             val usableWidth = (size.width - 2 * thumbRadius).coerceAtLeast(1f)
                             val initialFraction = ((down.position.x - thumbRadius) / usableWidth).coerceIn(0f, 1f)
 
@@ -160,15 +167,15 @@ fun ProgressBarSlider(
                     }
                 }
         ) {
-            val railHeight = 6.dp.toPx()
+            val railHeight = 10.dp.toPx()
             val centerY = size.height / 2f
             val topY = centerY - (railHeight / 2f)
             val cornerRadius = CornerRadius(railHeight / 2f, railHeight / 2f)
-            val thumbRadius = if (isDragging) 8.dp.toPx() else 6.dp.toPx()
+            val thumbRadius = if (isDragging) 13.dp.toPx() else 10.dp.toPx()
             val usableWidth = (size.width - 2 * thumbRadius).coerceAtLeast(0f)
 
             drawRoundRect(
-                color = TrackRail,
+                color = colors.trackRail,
                 topLeft = Offset(0f, topY),
                 size = Size(size.width, railHeight),
                 cornerRadius = cornerRadius
@@ -192,7 +199,7 @@ fun ProgressBarSlider(
             )
             drawCircle(
                 color = accentColor,
-                radius = thumbRadius - 2.dp.toPx(),
+                radius = thumbRadius - 2.5.dp.toPx(),
                 center = Offset(thumbCenterX, centerY)
             )
         }
@@ -208,26 +215,17 @@ fun ProgressBarSlider(
         ) {
             Text(
                 text = formattedElapsed,
-                color = TextSecondary,
-                fontSize = 15.sp,
+                color = colors.textSecondary,
+                fontSize = 17.sp,
                 fontWeight = FontWeight.SemiBold
             )
 
             Text(
                 text = formattedRemaining,
-                color = TextSecondary,
-                fontSize = 15.sp,
+                color = colors.textSecondary,
+                fontSize = 17.sp,
                 fontWeight = FontWeight.SemiBold
             )
         }
     }
-}
-
-private fun formatTimeSeconds(totalSecs: Long): String {
-    val totalSeconds = totalSecs.coerceAtLeast(0L)
-    val minutes = totalSeconds / 60
-    val seconds = totalSeconds % 60
-    val minStr = if (minutes < 10) "0$minutes" else minutes.toString()
-    val secStr = if (seconds < 10) "0$seconds" else seconds.toString()
-    return "$minStr:$secStr"
 }

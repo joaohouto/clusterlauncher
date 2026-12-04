@@ -6,6 +6,7 @@ import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -134,6 +135,8 @@ fun LauncherSettingsModal(
     onToggleHideMediaWhenNotPlaying: (Boolean) -> Unit = {},
     uiScalePercent: Int = 120,
     onSelectUiScalePercent: (Int) -> Unit = {},
+    homeMediaWeightPercent: Int = 35,
+    onSelectHomeMediaWeightPercent: (Int) -> Unit = {},
     bluetoothPackage: String? = null,
     onSelectBluetoothPackage: (String?) -> Unit = {},
     onOpenBluetoothPicker: () -> Unit = {},
@@ -233,7 +236,7 @@ fun LauncherSettingsModal(
                     // Barra Lateral de Navegação (Menu Esquerdo)
                     Column(
                         modifier = Modifier
-                            .width(220.dp)
+                            .width(236.dp)
                             .fillMaxHeight()
                             .background(colors.sidebarBackground)
                             .padding(16.dp),
@@ -242,25 +245,31 @@ fun LauncherSettingsModal(
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp)
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 12.dp)
                             ) {
                                 Text(
                                     text = "Configurações",
                                     color = colors.textPrimary,
                                     fontSize = 17.sp,
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    modifier = Modifier.weight(1f, fill = false)
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Surface(
-                                    shape = RoundedCornerShape(4.dp),
-                                    color = colors.surfaceCardElevated
+                                    shape = RoundedCornerShape(6.dp),
+                                    color = colors.surfaceCardElevated,
+                                    border = BorderStroke(1.dp, colors.surfaceCardBorder)
                                 ) {
                                     Text(
                                         text = "v${BuildConfig.VERSION_NAME}",
                                         color = colors.textSecondary,
-                                        fontSize = 10.sp,
+                                        fontSize = 11.sp,
                                         fontWeight = FontWeight.SemiBold,
-                                        modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                     )
                                 }
                             }
@@ -449,14 +458,8 @@ fun LauncherSettingsModal(
                                 onInstallReadyApk = { file -> AppUpdateManager.installApk(context, file) },
                                 showMapOnHome = showMapOnHome,
                                 onToggleShowMap = onToggleShowMap,
-                                isMapDarkMode = isMapDarkMode,
-                                onToggleMapDarkMode = onToggleMapDarkMode,
-                                mapFollowHeading = mapFollowHeading,
-                                onToggleMapFollowHeading = onToggleMapFollowHeading,
-                                map3dPerspective = map3dPerspective,
-                                onToggleMap3dPerspective = onToggleMap3dPerspective,
-                                showStreetNameOnMap = showStreetNameOnMap,
-                                onToggleShowStreetNameOnMap = onToggleShowStreetNameOnMap,
+                                homeMediaWeightPercent = homeMediaWeightPercent,
+                                onSelectHomeMediaWeightPercent = onSelectHomeMediaWeightPercent,
                                 fullScreenMode = fullScreenMode,
                                 onToggleFullScreenMode = onToggleFullScreenMode,
                                 swapCockpitColumns = swapCockpitColumns,

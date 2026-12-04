@@ -71,9 +71,9 @@ object OsmdroidMapHelper {
     val DarkCockpitColorFilter = ColorMatrixColorFilter(
         ColorMatrix(
             floatArrayOf(
-                -0.75f,  0.00f,  0.00f, 0.00f, 220f,
-                 0.00f, -0.75f,  0.00f, 0.00f, 220f,
-                 0.00f,  0.00f, -0.70f, 0.00f, 230f,
+                -0.82f,  0.00f,  0.00f, 0.00f, 238f,
+                 0.00f, -0.82f,  0.00f, 0.00f, 238f,
+                 0.00f,  0.00f, -0.77f, 0.00f, 248f,
                  0.00f,  0.00f,  0.00f, 1.00f,   0f
             )
         )
@@ -268,6 +268,7 @@ class VehicleMarkerOverlay(
 
         val cx = point.x.toFloat()
         val cy = point.y.toFloat()
+        val rotation = if (followHeading) 0f else location.bearing
 
         // 1. Sombra e círculo na cor do tema
         canvas.drawCircle(cx, cy + 2.0f, 38f, outerShadowPaint)
@@ -277,7 +278,6 @@ class VehicleMarkerOverlay(
 
         // 2. Seta branca interna rotacionada na direção do veículo
         canvas.save()
-        val rotation = if (followHeading) 0f else location.bearing
         canvas.rotate(rotation, cx, cy)
 
         path.reset()

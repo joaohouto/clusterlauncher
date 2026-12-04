@@ -1,8 +1,10 @@
 package com.joaohouto.clusterlauncher.ui.cockpit.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -54,6 +56,7 @@ import androidx.compose.ui.unit.sp
 import coil.compose.SubcomposeAsyncImage
 import com.joaohouto.clusterlauncher.R
 import com.joaohouto.clusterlauncher.media.MediaManager
+import com.joaohouto.clusterlauncher.ui.theme.ClusterTokens
 import com.joaohouto.clusterlauncher.ui.theme.LocalClusterAccent
 import com.joaohouto.clusterlauncher.ui.theme.LocalClusterColors
 import com.joaohouto.clusterlauncher.ui.theme.SurfaceCardBorder
@@ -67,6 +70,7 @@ private val CardShape = RoundedCornerShape(16.dp)
  * com capa do álbum preenchendo todo o fundo, gradiente de contraste,
  * botão "X" para fechar/encerrar no canto superior direito e controles na base.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun FullBleedMediaCard(
     onOpenPlayer: () -> Unit = {},
@@ -174,16 +178,16 @@ fun FullBleedMediaCard(
                     .background(overlayGradient)
             )
 
-            // Botão "X" no canto superior direito para fechar/ocultar o card e encerrar reprodução
+            // Botão "X" no canto superior direito com alto contraste sobre qualquer capa (alvo >= 48dp)
             if (onCloseCard != null) {
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(14.dp)
-                        .size(40.dp)
+                        .size(ClusterTokens.MinTouchTarget)
                         .clip(CircleShape)
-                        .background(Color(0x880D0F14))
-                        .border(1.dp, Color(0x40FFFFFF), CircleShape)
+                        .background(Color(0xD90A0C10))
+                        .border(ClusterTokens.BorderActive, Color(0x99FFFFFF), CircleShape)
                         .clickable(onClick = onCloseCard),
                     contentAlignment = Alignment.Center
                 ) {
@@ -191,7 +195,7 @@ fun FullBleedMediaCard(
                         imageVector = Icons.Rounded.Close,
                         contentDescription = stringResource(R.string.btn_close),
                         tint = Color.White,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(22.dp)
                     )
                 }
             }
@@ -199,6 +203,12 @@ fun FullBleedMediaCard(
             // Camada 3: Informações da música + barra de progresso sólida na cor accent + controles na parte inferior
             val hasTrack = mediaState.title.isNotBlank()
             val displayTitle = if (hasTrack) mediaState.title else stringResource(R.string.no_track_playing)
+            val isArtistUnknown = hasTrack && ClusterTokens.isUnknownArtist(mediaState.artist)
+            val displaySubtitle = when {
+                !hasTrack -> stringResource(R.string.select_folder_to_play)
+                !isArtistUnknown -> mediaState.artist
+                else -> null
+            }
 
             Column(
                 modifier = Modifier
@@ -209,22 +219,30 @@ fun FullBleedMediaCard(
             ) {
                 Text(
                     text = displayTitle,
-                    color = if (hasTrack) Color.White else TextSecondary,
+                    color = if (hasTrack) Color.White else colors.textSecondary,
                     fontSize = if (hasTrack) 24.sp else 20.sp,
                     fontWeight = FontWeight.Bold,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+                    maxLines = 1,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .basicMarquee(
+                            iterations = Int.MAX_VALUE,
+                            delayMillis = 2000,
+                            velocity = 28.dp
+                        )
                 )
 
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = if (hasTrack && mediaState.artist.isNotEmpty()) mediaState.artist else stringResource(R.string.select_folder_to_play),
-                    color = Color(0xFFD0D6E2),
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                if (!displaySubtitle.isNullOrBlank()) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = displaySubtitle,
+                        color = Color(0xFFE0E5F0),
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
 
                 Spacer(modifier = Modifier.height(16.dp))
 

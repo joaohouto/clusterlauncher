@@ -127,6 +127,18 @@
     <string name="empty_folders_subtitle">Insira um pendrive USB ou adicione músicas ao armazenamento</string>
     <string name="tracks_count">%1$d faixas</string>
     <string name="folders_count">%1$d pastas</string>
+    <plurals name="tracks_count_plural">
+        <item quantity="one">%1$d faixa</item>
+        <item quantity="other">%1$d faixas</item>
+    </plurals>
+    <plurals name="folders_count_plural">
+        <item quantity="one">%1$d pasta</item>
+        <item quantity="other">%1$d pastas</item>
+    </plurals>
+    <plurals name="maps_available_plural">
+        <item quantity="one">%1$d arquivo disponível</item>
+        <item quantity="other">%1$d arquivos disponíveis</item>
+    </plurals>
     <string name="select_folder_to_play">Selecione uma pasta para tocar</string>
     <string name="unknown_track">Faixa Desconhecida</string>
     <string name="unknown_artist">Artista Desconhecido</string>
@@ -240,5 +252,10 @@
 
     <!-- Faixa de Rua Atual no Card do Mapa -->
     <string name="map_show_street_name">Exibir Rua Atual no Mapa</string>
-    <string name="map_show_street_name_desc">Mostra no topo do card do mapa o nome da rua em que o carro está</string>
+    <string name="map_show_street_name_desc">Mostra em uma faixa fixa acima do mapa o nome da rua em que o carro está</string>
+    <string name="map_import_mbtiles_help">Arquivos .mbtiles contêm mapas offline vetoriais (OpenMapTiles) ou em imagem para navegação sem internet.</string>
+    <string name="map_delete_confirm_title">Excluir mapa offline?</string>
+    <string name="map_delete_confirm_message">O arquivo \"%1$s\" (%2$.1f MB) será removido permanentemente do dispositivo.</string>
+    <string name="home_split_ratio_title">Proporção Mídia / Mapa na Home</string>
+    <string name="home_split_ratio_desc">Ajusta a largura dedicada ao card de música em relação ao mapa na tela inicial</string>
 </resources>

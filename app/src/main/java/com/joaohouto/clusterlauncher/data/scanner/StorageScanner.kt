@@ -14,6 +14,8 @@ import androidx.core.content.ContextCompat
 import com.joaohouto.clusterlauncher.R
 import com.joaohouto.clusterlauncher.data.local.entity.FolderEntity
 import com.joaohouto.clusterlauncher.data.local.entity.TrackEntity
+import com.joaohouto.clusterlauncher.data.model.Track
+import com.joaohouto.clusterlauncher.ui.components.AudioArtExtractor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -28,7 +30,16 @@ class StorageScanner(private val context: Context) {
 
     companion object {
         private const val TAG = "StorageScanner"
-        val SUPPORTED_EXTENSIONS = setOf("mp3", "flac", "wav", "m4a", "aac", "ogg", "opus")
+        val SUPPORTED_AUDIO_EXTENSIONS = Track.AUDIO_EXTENSIONS
+        val SUPPORTED_VIDEO_EXTENSIONS = Track.VIDEO_EXTENSIONS
+        val SUPPORTED_EXTENSIONS = SUPPORTED_AUDIO_EXTENSIONS + SUPPORTED_VIDEO_EXTENSIONS
+        private val IGNORED_VIDEO_DIRECTORIES = setOf("dcim", "screenshots")
+
+        fun isIgnoredVideoPath(path: String?): Boolean {
+            if (path.isNullOrBlank()) return false
+            return path.split('/', '\\')
+                .any { segment -> segment.lowercase(Locale.ROOT) in IGNORED_VIDEO_DIRECTORIES }
+        }
     }
 
     suspend fun scanStorage(): ScanResult = withContext(Dispatchers.IO) {
@@ -37,7 +48,13 @@ class StorageScanner(private val context: Context) {
         try {
             scanMediaStore(tracksMap)
         } catch (e: Exception) {
-            Log.e(TAG, "Error querying MediaStore", e)
+            Log.e(TAG, "Error querying MediaStore Audio", e)
+        }
+
+        try {
+            scanMediaStoreVideo(tracksMap)
+        } catch (e: Exception) {
+            Log.e(TAG, "Error querying MediaStore Video", e)
         }
 
         try {
@@ -61,11 +78,14 @@ class StorageScanner(private val context: Context) {
                     folderPath
                 }
 
+                val coverPath = AudioArtExtractor.findFolderCoverPath(folderPath)
+
                 foldersMap[folderPath] = FolderEntity(
                     path = folderPath,
                     name = folderName,
                     trackCount = tracks.size,
-                    lastModified = System.currentTimeMillis()
+                    lastModified = System.currentTimeMillis(),
+                    coverPath = coverPath
                 )
             }
         }
@@ -160,7 +180,7 @@ class StorageScanner(private val context: Context) {
                             ?: rawDisplayName?.substringAfterLast('.', "")?.lowercase(Locale.ROOT)
                             ?: ""
 
-                        if ((filePath.isEmpty() && ext.isEmpty()) || ext in SUPPORTED_EXTENSIONS) {
+                        if ((filePath.isEmpty() && ext.isEmpty()) || ext in SUPPORTED_AUDIO_EXTENSIONS) {
                             val canonicalPath = try { file?.canonicalPath ?: filePath } catch (e: Exception) { filePath }
                             val folderPath = when {
                                 file?.parentFile != null -> try { file.parentFile?.canonicalPath ?: file.parentFile?.absolutePath ?: "Root" } catch (e: Exception) { "Root" }
@@ -182,7 +202,8 @@ class StorageScanner(private val context: Context) {
                                 album = if (album.isNullOrBlank() || album == "<unknown>") unknownAlbumStr else album,
                                 durationMs = duration,
                                 folderPath = folderPath,
-                                trackNumber = trackNum
+                                trackNumber = trackNum,
+                                isVideo = false
                             )
                             val key = canonicalPath.ifEmpty { itemUri }
                             tracksMap[key] = entity
@@ -191,6 +212,119 @@ class StorageScanner(private val context: Context) {
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "Error querying MediaStore uri: $contentUri", e)
+            }
+        }
+    }
+
+    private fun scanMediaStoreVideo(tracksMap: MutableMap<String, TrackEntity>) {
+        val contentResolver: ContentResolver = context.contentResolver
+        val urisToQuery = mutableListOf<Uri>()
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            try {
+                val volumeNames = MediaStore.getExternalVolumeNames(context)
+                for (volume in volumeNames) {
+                    urisToQuery.add(MediaStore.Video.Media.getContentUri(volume))
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "Error getting external volume names for Video MediaStore", e)
+            }
+        }
+        if (urisToQuery.isEmpty()) {
+            urisToQuery.add(MediaStore.Video.Media.EXTERNAL_CONTENT_URI)
+        }
+
+        val projection = mutableListOf(
+            MediaStore.Video.Media._ID,
+            MediaStore.Video.Media.DATA,
+            MediaStore.Video.Media.DISPLAY_NAME,
+            MediaStore.Video.Media.TITLE,
+            MediaStore.Video.Media.ARTIST,
+            MediaStore.Video.Media.ALBUM,
+            MediaStore.Video.Media.DURATION
+        )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            projection.add(MediaStore.Video.Media.RELATIVE_PATH)
+            projection.add(MediaStore.Video.Media.BUCKET_DISPLAY_NAME)
+        }
+
+        val unknownTrackStr = context.getString(R.string.unknown_track)
+        val unknownArtistStr = context.getString(R.string.unknown_artist)
+        val unknownAlbumStr = context.getString(R.string.unknown_album)
+
+        for (contentUri in urisToQuery) {
+            try {
+                contentResolver.query(contentUri, projection.toTypedArray(), null, null, null)?.use { cursor ->
+                    val idCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media._ID)
+                    val dataCol = cursor.getColumnIndex(MediaStore.Video.Media.DATA)
+                    val displayNameCol = cursor.getColumnIndex(MediaStore.Video.Media.DISPLAY_NAME)
+                    val titleCol = cursor.getColumnIndex(MediaStore.Video.Media.TITLE)
+                    val artistCol = cursor.getColumnIndex(MediaStore.Video.Media.ARTIST)
+                    val albumCol = cursor.getColumnIndex(MediaStore.Video.Media.ALBUM)
+                    val durationCol = cursor.getColumnIndex(MediaStore.Video.Media.DURATION)
+                    val relPathCol = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        cursor.getColumnIndex(MediaStore.Video.Media.RELATIVE_PATH)
+                    } else -1
+                    val bucketCol = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        cursor.getColumnIndex(MediaStore.Video.Media.BUCKET_DISPLAY_NAME)
+                    } else -1
+
+                    while (cursor.moveToNext()) {
+                        val id = cursor.getLong(idCol)
+                        val path = if (dataCol != -1) cursor.getString(dataCol) else null
+                        val rawDisplayName = if (displayNameCol != -1) cursor.getString(displayNameCol) else null
+                        val title = if (titleCol != -1) cursor.getString(titleCol) else null
+                        val artist = if (artistCol != -1) cursor.getString(artistCol) else null
+                        val album = if (albumCol != -1) cursor.getString(albumCol) else null
+                        val duration = if (durationCol != -1) cursor.getLong(durationCol) else 0L
+                        val relPath = if (relPathCol != -1) cursor.getString(relPathCol) else null
+                        val bucketName = if (bucketCol != -1) cursor.getString(bucketCol) else null
+
+                        if (isIgnoredVideoPath(path) || isIgnoredVideoPath(relPath) || isIgnoredVideoPath(bucketName)) {
+                            continue
+                        }
+
+                        val itemUri = ContentUris.withAppendedId(contentUri, id).toString()
+                        val filePath = path ?: ""
+                        val file = if (filePath.isNotEmpty()) File(filePath) else null
+                        val ext = file?.extension?.lowercase(Locale.ROOT)?.takeIf { it.isNotEmpty() }
+                            ?: rawDisplayName?.substringAfterLast('.', "")?.lowercase(Locale.ROOT)
+                            ?: ""
+
+                        if (ext in SUPPORTED_VIDEO_EXTENSIONS) {
+                            val canonicalPath = try { file?.canonicalPath ?: filePath } catch (e: Exception) { filePath }
+                            if (isIgnoredVideoPath(canonicalPath)) continue
+
+                            val folderPath = when {
+                                file?.parentFile != null -> try { file.parentFile?.canonicalPath ?: file.parentFile?.absolutePath ?: "Root" } catch (e: Exception) { "Root" }
+                                !relPath.isNullOrBlank() -> relPath.trimEnd('/')
+                                !bucketName.isNullOrBlank() -> bucketName
+                                else -> "Root"
+                            }
+                            val displayName = title?.takeIf { it.isNotBlank() }
+                                ?: file?.nameWithoutExtension
+                                ?: rawDisplayName?.substringBeforeLast('.')
+                                ?: unknownTrackStr
+
+                            val entity = TrackEntity(
+                                id = 0,
+                                uri = itemUri,
+                                path = canonicalPath,
+                                title = displayName,
+                                artist = if (artist.isNullOrBlank() || artist == "<unknown>") unknownArtistStr else artist,
+                                album = if (album.isNullOrBlank() || album == "<unknown>") unknownAlbumStr else album,
+                                durationMs = duration,
+                                folderPath = folderPath,
+                                trackNumber = 0,
+                                isVideo = true
+                            )
+                            val key = canonicalPath.ifEmpty { itemUri }
+                            tracksMap[key] = entity
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "Error querying Video MediaStore uri: $contentUri", e)
             }
         }
     }
@@ -424,10 +558,15 @@ class StorageScanner(private val context: Context) {
                     scanDirectoryRecursively(file, tracksMap, retriever, depth + 1)
                 } else if (file.isFile) {
                     val ext = file.extension.lowercase(Locale.ROOT)
-                    if (ext in SUPPORTED_EXTENSIONS) {
+                    val isAudio = ext in SUPPORTED_AUDIO_EXTENSIONS
+                    val isVideo = ext in SUPPORTED_VIDEO_EXTENSIONS
+                    if (isAudio || isVideo) {
                         val canonicalPath = try { file.canonicalPath } catch (e: Exception) { file.absolutePath }
+                        if (isVideo && (isIgnoredVideoPath(file.absolutePath) || isIgnoredVideoPath(canonicalPath))) {
+                            continue
+                        }
                         if (!tracksMap.containsKey(canonicalPath) && !tracksMap.containsKey(file.absolutePath)) {
-                            val track = extractTrackMetadata(file, canonicalPath, retriever)
+                            val track = extractTrackMetadata(file, canonicalPath, retriever, isVideo = isVideo)
                             tracksMap[canonicalPath] = track
                         }
                     }
@@ -441,7 +580,8 @@ class StorageScanner(private val context: Context) {
     private fun extractTrackMetadata(
         file: File,
         canonicalPath: String,
-        retriever: MediaMetadataRetriever
+        retriever: MediaMetadataRetriever,
+        isVideo: Boolean = false
     ): TrackEntity {
         var title = file.nameWithoutExtension
         var artist = context.getString(R.string.unknown_artist)
@@ -480,7 +620,8 @@ class StorageScanner(private val context: Context) {
             album = album,
             durationMs = durationMs,
             folderPath = folderPath,
-            trackNumber = trackNumber
+            trackNumber = trackNumber,
+            isVideo = isVideo
         )
     }
 }

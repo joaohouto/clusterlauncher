@@ -32,12 +32,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.joaohouto.clusterlauncher.R
+import com.joaohouto.clusterlauncher.ui.theme.ClusterTokens
 import com.joaohouto.clusterlauncher.ui.theme.LocalClusterAccent
+import com.joaohouto.clusterlauncher.ui.theme.LocalClusterColors
 import com.joaohouto.clusterlauncher.ui.theme.SurfaceCard
 import com.joaohouto.clusterlauncher.ui.theme.SurfaceCardBorder
 import com.joaohouto.clusterlauncher.ui.theme.TextPrimary
 
-private val ArtShape = RoundedCornerShape(14.dp)
+private val ArtShape = ClusterTokens.ArtShape
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -68,8 +70,8 @@ fun SquareAlbumArt(
         modifier = modifier
             .aspectRatio(1f)
             .clip(ArtShape)
-            .background(SurfaceCard)
-            .border(1.dp, SurfaceCardBorder, ArtShape)
+            .background(LocalClusterColors.current.surfaceCard)
+            .border(ClusterTokens.BorderDefault, LocalClusterColors.current.surfaceCardBorder, ArtShape)
             .then(
                 if (onDoubleTap != null) {
                     Modifier.combinedClickable(

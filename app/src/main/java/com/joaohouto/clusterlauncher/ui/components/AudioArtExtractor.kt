@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.media.MediaMetadataRetriever
 import android.net.Uri
+import android.os.Build
 import android.os.Process
 import android.os.SystemClock
 import android.util.Log
@@ -13,7 +14,9 @@ import com.joaohouto.clusterlauncher.BuildConfig
 import com.joaohouto.clusterlauncher.lyrics.LrcLine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.util.Locale
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -31,12 +34,52 @@ object AudioArtExtractor {
     private const val TAG = "AudioArtExtractor"
     const val DISPLAY_ART_SIZE_PX = 1024
 
-    private val FOLDER_COVER_NAMES = listOf(
-        "cover.jpg", "cover.jpeg", "cover.png",
-        "folder.jpg", "folder.jpeg", "folder.png",
-        "album.jpg", "album.jpeg", "album.png",
-        "front.jpg", "front.jpeg", "front.png"
+    val FOLDER_COVER_NAMES = listOf(
+        "cover.jpg", "cover.jpeg", "cover.png", "cover.webp",
+        "folder.jpg", "folder.jpeg", "folder.png", "folder.webp",
+        "album.jpg", "album.jpeg", "album.png", "album.webp",
+        "front.jpg", "front.jpeg", "front.png", "front.webp",
+        "artwork.jpg", "artwork.jpeg", "artwork.png", "artwork.webp",
+        "thumb.jpg", "thumb.jpeg", "thumb.png", "thumb.webp"
     )
+
+    private const val MIN_COVER_BYTES = 1024L
+    private const val MAX_COVER_BYTES = 12L * 1024L * 1024L
+
+    fun findFolderCoverFile(folderDir: File?): File? {
+        if (folderDir == null || !folderDir.exists() || !folderDir.isDirectory) return null
+        val dirFiles = try {
+            folderDir.listFiles()
+        } catch (_: Exception) {
+            null
+        } ?: return null
+
+        val candidatesByLowerName = mutableMapOf<String, File>()
+        for (file in dirFiles) {
+            if (!file.isFile) continue
+            val size = try {
+                file.length()
+            } catch (_: Exception) {
+                0L
+            }
+            if (size !in MIN_COVER_BYTES..MAX_COVER_BYTES) continue
+            val lowerName = file.name.lowercase(Locale.ROOT)
+            if (lowerName in FOLDER_COVER_NAMES && !candidatesByLowerName.containsKey(lowerName)) {
+                candidatesByLowerName[lowerName] = file
+            }
+        }
+
+        if (candidatesByLowerName.isEmpty()) return null
+        for (preferredName in FOLDER_COVER_NAMES) {
+            candidatesByLowerName[preferredName]?.let { return it }
+        }
+        return null
+    }
+
+    fun findFolderCoverPath(folderPath: String): String? {
+        if (folderPath.isBlank()) return null
+        return findFolderCoverFile(File(folderPath))?.absolutePath
+    }
 
     private val bitmapCache = object : LruCache<String, Bitmap>(24 * 1024 * 1024) {
         override fun sizeOf(key: String, value: Bitmap): Int = value.allocationByteCount
@@ -155,6 +198,18 @@ object AudioArtExtractor {
                 }
             }
             picture = retriever.embeddedPicture
+            if (picture == null) {
+                val hasVideo = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_VIDEO)
+                if (hasVideo.equals("yes", ignoreCase = true)) {
+                    val frame = extractVideoFrame(retriever)
+                    if (frame != null) {
+                        val out = ByteArrayOutputStream()
+                        frame.compress(Bitmap.CompressFormat.JPEG, 85, out)
+                        frame.recycle()
+                        picture = out.toByteArray()
+                    }
+                }
+            }
         } catch (_: Exception) {
         } finally {
             try {
@@ -165,18 +220,9 @@ object AudioArtExtractor {
         // Fallback para arquivo de capa na pasta (cover.jpg, folder.jpg, etc.)
         if (picture == null && !uriOrPath.startsWith("content://")) {
             try {
-                val parentDir = File(uriOrPath).parentFile
-                if (parentDir != null && parentDir.exists() && parentDir.isDirectory) {
-                    val dirFiles = parentDir.listFiles()
-                    if (dirFiles != null) {
-                        val coverFile = dirFiles.firstOrNull { f ->
-                            f.isFile && f.length() in 1024..(12 * 1024 * 1024) &&
-                                f.name.lowercase() in FOLDER_COVER_NAMES
-                        }
-                        if (coverFile != null) {
-                            picture = coverFile.readBytes()
-                        }
-                    }
+                val coverFile = findFolderCoverFile(File(uriOrPath).parentFile)
+                if (coverFile != null) {
+                    picture = coverFile.readBytes()
                 }
             } catch (_: Exception) {}
         }
@@ -187,6 +233,29 @@ object AudioArtExtractor {
             }
         }
         return picture
+    }
+
+    private fun extractVideoFrame(retriever: MediaMetadataRetriever): Bitmap? {
+        return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+                retriever.getScaledFrameAtTime(
+                    1_000_000L,
+                    MediaMetadataRetriever.OPTION_CLOSEST_SYNC,
+                    DISPLAY_ART_SIZE_PX,
+                    DISPLAY_ART_SIZE_PX
+                ) ?: retriever.getScaledFrameAtTime(
+                    0L,
+                    MediaMetadataRetriever.OPTION_CLOSEST_SYNC,
+                    DISPLAY_ART_SIZE_PX,
+                    DISPLAY_ART_SIZE_PX
+                )
+            } else {
+                retriever.getFrameAtTime(1_000_000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+                    ?: retriever.getFrameAtTime(0L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+            }
+        } catch (_: Exception) {
+            null
+        }
     }
 
     suspend fun getEmbeddedArt(context: Context, uriOrPath: String): ByteArray? = withContext(Dispatchers.IO) {

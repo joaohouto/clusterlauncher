@@ -22,7 +22,8 @@ data class TrackEntity(
     val album: String,
     val durationMs: Long,
     val folderPath: String,
-    val trackNumber: Int = 0
+    val trackNumber: Int = 0,
+    val isVideo: Boolean = false
 ) {
     fun toDomain(): Track = Track(
         id = id,
@@ -33,6 +34,7 @@ data class TrackEntity(
         album = album,
         durationMs = durationMs,
         folderPath = folderPath,
-        trackNumber = trackNumber
+        trackNumber = trackNumber,
+        isVideo = isVideo
     )
 }

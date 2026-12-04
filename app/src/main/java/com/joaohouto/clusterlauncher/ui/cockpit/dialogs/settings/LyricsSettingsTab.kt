@@ -110,6 +110,7 @@ import com.joaohouto.clusterlauncher.data.update.AppUpdateManager
 import com.joaohouto.clusterlauncher.data.update.UpdateStatus
 import com.joaohouto.clusterlauncher.media.MediaManager
 import com.joaohouto.clusterlauncher.ui.theme.ALL_ACCENT_THEMES
+import com.joaohouto.clusterlauncher.ui.theme.ClusterTokens
 import com.joaohouto.clusterlauncher.ui.theme.DeepMetallicBackground
 import com.joaohouto.clusterlauncher.ui.theme.LocalClusterAccent
 import com.joaohouto.clusterlauncher.ui.theme.LocalClusterColors
@@ -121,6 +122,7 @@ import com.joaohouto.clusterlauncher.ui.theme.SurfaceCardBorder
 import com.joaohouto.clusterlauncher.ui.theme.TextDisabled
 import com.joaohouto.clusterlauncher.ui.theme.TextPrimary
 import com.joaohouto.clusterlauncher.ui.theme.TextSecondary
+import com.joaohouto.clusterlauncher.ui.theme.clusterSwitchColors
 import com.joaohouto.clusterlauncher.utils.DefaultLauncherHelper
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -153,8 +155,8 @@ internal fun LyricsSettingsPanel(
             )
             Text(
                 text = "Exibição de letras .LRC e calibração de timing para áudio veicular.",
-                color = TextSecondary,
-                fontSize = 12.sp
+                color = colors.textSecondary,
+                fontSize = 14.sp
             )
         }
 
@@ -181,21 +183,15 @@ internal fun LyricsSettingsPanel(
                     )
                     Text(
                         text = stringResource(R.string.settings_lyrics_subtitle),
-                        color = TextSecondary,
-                        fontSize = 12.sp
+                        color = colors.textSecondary,
+                        fontSize = 13.sp
                     )
                 }
 
                 Switch(
                     checked = isShowLyrics,
                     onCheckedChange = onToggleShowLyrics,
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = Color.White,
-                        checkedTrackColor = accent.primary,
-                        uncheckedThumbColor = TextSecondary,
-                        uncheckedTrackColor = MetallicIntermediate,
-                        uncheckedBorderColor = SurfaceCardBorder
-                    )
+                    colors = clusterSwitchColors(accent.primary)
                 )
             }
         }
@@ -227,8 +223,8 @@ internal fun LyricsSettingsPanel(
                         )
                         Text(
                             text = stringResource(R.string.settings_lyrics_sync_subtitle),
-                            color = TextSecondary,
-                            fontSize = 12.sp
+                            color = colors.textSecondary,
+                            fontSize = 13.sp
                         )
                     }
 
@@ -333,9 +329,9 @@ internal fun LyricsSettingsPanel(
                 )
                 Text(
                     text = stringResource(R.string.settings_lyrics_lrc_info),
-                    color = TextSecondary,
-                    fontSize = 12.sp,
-                    lineHeight = 16.sp
+                    color = colors.textSecondary,
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp
                 )
             }
         }

@@ -460,6 +460,7 @@ class PlaybackService : MediaSessionService() {
             putString("folderPath", track.folderPath)
             putString("filePath", track.path)
             putLong("durationMs", track.durationMs)
+            putBoolean("isVideo", track.isVideo)
         }
 
         val metadata = MediaMetadata.Builder()

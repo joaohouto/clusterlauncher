@@ -15,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.joaohouto.clusterlauncher.data.model.AppItem
+import com.joaohouto.clusterlauncher.data.model.CarBrand
 import com.joaohouto.clusterlauncher.data.model.DockSlot
 import com.joaohouto.clusterlauncher.data.model.DockSlotType
 import com.joaohouto.clusterlauncher.media.MediaManager
@@ -27,6 +28,7 @@ import com.joaohouto.clusterlauncher.ui.drawer.AppDrawerScreen
 fun CockpitScreen(
     dockSlots: List<DockSlot>,
     onSlotLongClick: (DockSlot) -> Unit,
+    selectedCarBrand: CarBrand = CarBrand.ALL_BRANDS.first(),
     onOpenDrawer: () -> Unit = {},
     onBluetoothClick: () -> Unit = {},
     onBluetoothLongClick: (() -> Unit)? = null,
@@ -43,6 +45,7 @@ fun CockpitScreen(
     isMapPaused: Boolean = false,
     fullScreenMode: Boolean = false,
     swapCockpitColumns: Boolean = false,
+    homeMediaWeightPercent: Int = 35,
     hideMediaWhenNotPlaying: Boolean = false,
     isMediaCardDismissed: Boolean = false,
     onDismissMediaCard: () -> Unit = {},
@@ -71,6 +74,7 @@ fun CockpitScreen(
         AndroidAutoVerticalRail(
             dockSlots = dockSlots,
             onSlotLongClick = onSlotLongClick,
+            selectedCarBrand = selectedCarBrand,
             onOpenDrawer = onOpenDrawer,
             isDrawerOpen = isAndroidAutoDrawerOpen,
             onBluetoothClick = onBluetoothClick,
@@ -101,12 +105,14 @@ fun CockpitScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    val mediaWeight = (homeMediaWeightPercent.coerceIn(30, 50) / 100f)
+                    val mapWeight = (1f - mediaWeight).coerceAtLeast(0.50f)
                     when {
                         showMediaCard && showMapOnHome -> {
                             if (swapCockpitColumns) {
                                 OfflineMapCard(
                                     modifier = Modifier
-                                        .weight(0.60f)
+                                        .weight(mapWeight)
                                         .fillMaxHeight(),
                                     isDarkMode = isMapDarkMode,
                                     followHeading = mapFollowHeading,
@@ -120,7 +126,7 @@ fun CockpitScreen(
                                     onOpenPlayer = onOpenPlayer,
                                     onCloseCard = onDismissMediaCard,
                                     modifier = Modifier
-                                        .weight(0.40f)
+                                        .weight(mediaWeight)
                                         .fillMaxHeight()
                                 )
                             } else {
@@ -128,13 +134,13 @@ fun CockpitScreen(
                                     onOpenPlayer = onOpenPlayer,
                                     onCloseCard = onDismissMediaCard,
                                     modifier = Modifier
-                                        .weight(0.40f)
+                                        .weight(mediaWeight)
                                         .fillMaxHeight()
                                 )
                                 Spacer(modifier = Modifier.width(14.dp))
                                 OfflineMapCard(
                                     modifier = Modifier
-                                        .weight(0.60f)
+                                        .weight(mapWeight)
                                         .fillMaxHeight(),
                                     isDarkMode = isMapDarkMode,
                                     followHeading = mapFollowHeading,

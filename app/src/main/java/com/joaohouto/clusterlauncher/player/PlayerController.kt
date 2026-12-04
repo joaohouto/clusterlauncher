@@ -104,6 +104,13 @@ class PlayerController private constructor(private val context: Context) {
     private val _currentPosition = MutableStateFlow(0L)
     val currentPosition: StateFlow<Long> = _currentPosition.asStateFlow()
 
+    private val _activePlayer = MutableStateFlow<Player?>(null)
+    val activePlayerFlow: StateFlow<Player?> = _activePlayer.asStateFlow()
+
+    private fun publishActivePlayer() {
+        _activePlayer.value = getActivePlayer()
+    }
+
     private var positionTickerJob: Job? = null
     private var nextPreloadJob: Job? = null
     private var lyricsLines: List<LrcLine>? = null
@@ -184,6 +191,7 @@ class PlayerController private constructor(private val context: Context) {
                 val controller = controllerFuture?.get() ?: return@addListener
                 mediaController = controller
                 setupController(controller)
+                publishActivePlayer()
                 _uiState.value = _uiState.value.copy(isConnected = true)
                 updateStateFromController()
             } catch (e: Exception) {
@@ -211,6 +219,7 @@ class PlayerController private constructor(private val context: Context) {
         if (directPlayer === player) return
         detachDirectPlayer(directPlayer)
         directPlayer = player
+        publishActivePlayer()
         val listener = createPlayerListener(isDirect = true)
         directListener = listener
         player.addListener(listener)
@@ -224,6 +233,7 @@ class PlayerController private constructor(private val context: Context) {
         if (directPlayer === player) {
             directPlayer = null
             directListener = null
+            publishActivePlayer()
         }
     }
 
@@ -336,6 +346,7 @@ class PlayerController private constructor(private val context: Context) {
         var artist = mediaItem.mediaMetadata.artist?.toString() ?: ""
         var album = mediaItem.mediaMetadata.albumTitle?.toString() ?: ""
         val durationMs = extras?.getLong("durationMs") ?: 0L
+        val hasVideoExtra = extras?.getBoolean("isVideo", false) == true
 
         if (filePath.isEmpty() && mediaId.isNotEmpty()) {
             if (mediaId.startsWith("file://")) {
@@ -344,6 +355,8 @@ class PlayerController private constructor(private val context: Context) {
                 filePath = mediaId
             }
         }
+
+        val isVideo = hasVideoExtra || Track.isVideoPath(filePath.ifEmpty { mediaId })
 
         if (title.isBlank() || title == "Desconhecido") {
             title = if (filePath.isNotEmpty()) {
@@ -363,7 +376,8 @@ class PlayerController private constructor(private val context: Context) {
             artist = artist,
             album = album,
             durationMs = durationMs,
-            folderPath = folderPath
+            folderPath = folderPath,
+            isVideo = isVideo
         )
     }
 
@@ -774,6 +788,7 @@ class PlayerController private constructor(private val context: Context) {
                     putString("folderPath", track.folderPath)
                     putString("filePath", track.path)
                     putLong("durationMs", track.durationMs)
+                    putBoolean("isVideo", track.isVideo)
                 }
 
                 val metadata = MediaMetadata.Builder()
@@ -858,5 +873,6 @@ class PlayerController private constructor(private val context: Context) {
         mediaController?.release()
         mediaController = null
         controllerFuture = null
+        publishActivePlayer()
     }
 }

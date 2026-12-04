@@ -235,5 +235,19 @@ class DockPreferences(private val context: Context) {
             preferences[DISPLAY_MODE_KEY] = mode.id
         }
     }
+
+    private val HOME_MEDIA_WEIGHT_PERCENT_KEY = androidx.datastore.preferences.core.intPreferencesKey("home_media_weight_percent")
+
+    fun getHomeMediaWeightPercentFlow(): Flow<Int> {
+        return context.dataStore.data.map { preferences ->
+            (preferences[HOME_MEDIA_WEIGHT_PERCENT_KEY] ?: 35).coerceIn(30, 50)
+        }
+    }
+
+    suspend fun setHomeMediaWeightPercent(percent: Int) {
+        context.dataStore.edit { preferences ->
+            preferences[HOME_MEDIA_WEIGHT_PERCENT_KEY] = percent.coerceIn(30, 50)
+        }
+    }
 }
 

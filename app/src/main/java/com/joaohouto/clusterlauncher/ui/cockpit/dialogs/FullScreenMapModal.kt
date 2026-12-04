@@ -33,6 +33,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -412,31 +413,31 @@ fun FullScreenMapModal(
                 horizontalArrangement = Arrangement.Start,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Botão Voltar Grande para uso automotivo com estilo neutro
+                // Botão Voltar Grande para uso automotivo (alvo ampliado 62dp)
                 Surface(
                     shape = RoundedCornerShape(16.dp),
                     color = colors.floatingOverlaySurface,
-                    border = BorderStroke(1.dp, colors.surfaceCardBorder),
+                    border = BorderStroke(1.5.dp, colors.metallicBorder),
                     modifier = Modifier
-                        .height(54.dp)
+                        .height(62.dp)
                         .clip(RoundedCornerShape(16.dp))
                         .clickable { onDismiss() }
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 20.dp),
+                        modifier = Modifier.padding(horizontal = 24.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                             contentDescription = "Voltar",
-                            tint = TextPrimary,
-                            modifier = Modifier.size(28.dp)
+                            tint = colors.textPrimary,
+                            modifier = Modifier.size(30.dp)
                         )
-                        Spacer(modifier = Modifier.width(10.dp))
+                        Spacer(modifier = Modifier.width(12.dp))
                         Text(
                             text = "Voltar",
-                            color = TextPrimary,
-                            fontSize = 16.sp,
+                            color = colors.textPrimary,
+                            fontSize = 18.sp,
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -550,13 +551,13 @@ fun FullScreenMapModal(
                             )
                         }
 
-                        // Indicador de Nível de Zoom em Tempo Real
-                        Text(
-                            text = "${currentZoom}z",
-                            color = TextSecondary,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(vertical = 4.dp)
+                        // Divisor limpo entre + e - (sem jargão "17z")
+                        HorizontalDivider(
+                            modifier = Modifier
+                                .width(36.dp)
+                                .padding(vertical = 2.dp),
+                            thickness = 1.dp,
+                            color = colors.surfaceCardBorder
                         )
 
                         // Zoom Out (-) Ampliado

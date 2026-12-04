@@ -1,7 +1,14 @@
 package com.joaohouto.clusterlauncher.ui.player
 
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -23,6 +30,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
@@ -43,18 +51,28 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.media3.common.Player
+import coil.compose.SubcomposeAsyncImage
+import coil.request.ImageRequest
+import java.io.File
 import com.joaohouto.clusterlauncher.R
 import com.joaohouto.clusterlauncher.data.model.Folder
 import com.joaohouto.clusterlauncher.data.model.Track
 import com.joaohouto.clusterlauncher.ui.components.MetallicButton
 import com.joaohouto.clusterlauncher.ui.components.MetallicButtonStyle
 import com.joaohouto.clusterlauncher.ui.components.SquareAlbumArt
+import com.joaohouto.clusterlauncher.ui.theme.ClusterTokens
 import com.joaohouto.clusterlauncher.ui.theme.DeepMetallicBackground
 import com.joaohouto.clusterlauncher.ui.theme.DeepMetallicBackgroundSecondary
 import com.joaohouto.clusterlauncher.ui.theme.LocalClusterAccent
@@ -139,7 +157,7 @@ fun FolderBrowserScreen(
                     modifier = Modifier
                         .weight(0.42f)
                         .fillMaxHeight(),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     MetallicButton(
                         onClick = { viewModel.rescan() },
@@ -157,9 +175,10 @@ fun FolderBrowserScreen(
                     LazyColumn(
                         modifier = Modifier
                             .weight(1f)
-                            .fillMaxWidth(),
+                            .fillMaxWidth()
+                            .clipToBounds(),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
-                        contentPadding = PaddingValues(bottom = 12.dp)
+                        contentPadding = PaddingValues(top = 4.dp, bottom = 14.dp)
                     ) {
                         items(folders, key = { it.path }, contentType = { "folder_item" }) { folder ->
                             val isSelected = selectedFolder?.path == folder.path
@@ -168,6 +187,7 @@ fun FolderBrowserScreen(
                                 folder = folder,
                                 isSelected = isSelected,
                                 isPlayingFolder = isPlayingFolder,
+                                isAudioActivelyPlaying = isPlayingFolder && bottomBarState.isPlaying,
                                 onSelect = { viewModel.selectFolder(folder) },
                                 onPlayFolderNow = {
                                     viewModel.playFolder(folder.path, shuffle = false)
@@ -233,10 +253,11 @@ fun FolderBrowserScreen(
                                         )
                                     }
                                     Spacer(modifier = Modifier.height(4.dp))
+                                    val folderTrackCount = selectedFolderTracks.size.takeIf { it > 0 } ?: activeFolder.trackCount
                                     Text(
-                                        text = stringResource(R.string.tracks_count, selectedFolderTracks.size.takeIf { it > 0 } ?: activeFolder.trackCount),
-                                        color = TextSecondary,
-                                        fontSize = 14.sp
+                                        text = pluralStringResource(R.plurals.tracks_count_plural, folderTrackCount, folderTrackCount),
+                                        color = colors.textSecondary,
+                                        fontSize = 15.sp
                                     )
                                 }
 
@@ -335,42 +356,65 @@ private fun SplitFolderItem(
     folder: Folder,
     isSelected: Boolean,
     isPlayingFolder: Boolean,
+    isAudioActivelyPlaying: Boolean,
     onSelect: () -> Unit,
     onPlayFolderNow: () -> Unit
 ) {
     val accent = LocalClusterAccent.current.primary
     val colors = LocalClusterColors.current
-    val shape = RoundedCornerShape(14.dp)
+    val shape = ClusterTokens.CardCompactShape
+    // Diferenciação explícita: selecionada tem fundo preenchido + borda; em reprodução mantém borda neutra + equalizador animado
     val bgColor = if (isSelected) colors.metallicIntermediate else colors.surfaceCard
-    val borderColor = when {
-        isSelected -> accent
-        isPlayingFolder -> accent.copy(alpha = 0.55f)
-        else -> colors.surfaceCardBorder
-    }
+    val borderColor = if (isSelected) accent else colors.surfaceCardBorder
+    val borderWidth = if (isSelected) ClusterTokens.BorderActive else ClusterTokens.BorderDefault
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
             .background(bgColor)
-            .border(if (isSelected) 1.5.dp else 1.dp, borderColor, shape)
+            .border(borderWidth, borderColor, shape)
             .clickable(onClick = onSelect)
             .padding(horizontal = 14.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        val context = LocalContext.current
         Box(
             modifier = Modifier
                 .size(48.dp)
-                .clip(RoundedCornerShape(12.dp))
+                .clip(ClusterTokens.ItemShape)
                 .background(if (isSelected) accent.copy(alpha = 0.2f) else DeepMetallicBackgroundSecondary),
             contentAlignment = Alignment.Center
         ) {
-            Icon(
-                imageVector = if (folder.isUsbOrExternal) Icons.Rounded.Usb else Icons.Rounded.Folder,
-                contentDescription = null,
-                tint = if (isSelected || isPlayingFolder) accent else TextSecondary,
-                modifier = Modifier.size(26.dp)
-            )
+            val fallbackIcon: @Composable () -> Unit = {
+                Icon(
+                    imageVector = if (folder.isUsbOrExternal) Icons.Rounded.Usb else Icons.Rounded.Folder,
+                    contentDescription = null,
+                    tint = if (isSelected || isPlayingFolder) accent else colors.textSecondary,
+                    modifier = Modifier.size(26.dp)
+                )
+            }
+            val coverPath = folder.coverPath
+            if (!coverPath.isNullOrBlank()) {
+                val imageRequest = remember(coverPath) {
+                    ImageRequest.Builder(context)
+                        .data(File(coverPath))
+                        .size(160)
+                        .crossfade(true)
+                        .build()
+                }
+                SubcomposeAsyncImage(
+                    model = imageRequest,
+                    contentDescription = folder.name,
+                    contentScale = ContentScale.Crop,
+                    filterQuality = FilterQuality.Medium,
+                    modifier = Modifier.fillMaxSize(),
+                    loading = { fallbackIcon() },
+                    error = { fallbackIcon() }
+                )
+            } else {
+                fallbackIcon()
+            }
         }
 
         Spacer(modifier = Modifier.width(14.dp))
@@ -378,19 +422,17 @@ private fun SplitFolderItem(
         Column(modifier = Modifier.weight(1f)) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 if (isPlayingFolder) {
-                    Icon(
-                        imageVector = Icons.Rounded.GraphicEq,
-                        contentDescription = null,
-                        tint = accent,
-                        modifier = Modifier.size(18.dp)
+                    AnimatedEqualizerIcon(
+                        color = accent,
+                        isAnimating = isAudioActivelyPlaying
                     )
                 }
                 Text(
                     text = folder.name,
-                    color = if (isSelected || isPlayingFolder) TextPrimary else TextPrimary.copy(alpha = 0.92f),
+                    color = if (isSelected || isPlayingFolder) colors.textPrimary else colors.textPrimary.copy(alpha = 0.94f),
                     fontSize = 18.sp,
                     fontWeight = if (isSelected || isPlayingFolder) FontWeight.Bold else FontWeight.SemiBold,
                     maxLines = 1,
@@ -399,11 +441,74 @@ private fun SplitFolderItem(
             }
             Spacer(modifier = Modifier.height(3.dp))
             Text(
-                text = stringResource(R.string.tracks_count, folder.trackCount),
-                color = TextSecondary,
-                fontSize = 13.sp
+                text = pluralStringResource(R.plurals.tracks_count_plural, folder.trackCount, folder.trackCount),
+                color = colors.textSecondary,
+                fontSize = 15.sp
             )
         }
+    }
+}
+
+@Composable
+private fun AnimatedEqualizerIcon(
+    color: Color,
+    isAnimating: Boolean,
+    modifier: Modifier = Modifier
+) {
+    if (!isAnimating) {
+        Icon(
+            imageVector = Icons.Rounded.GraphicEq,
+            contentDescription = null,
+            tint = color,
+            modifier = modifier.size(18.dp)
+        )
+        return
+    }
+    val infiniteTransition = rememberInfiniteTransition(label = "EqBars")
+    val bar1 by infiniteTransition.animateFloat(
+        initialValue = 0.35f,
+        targetValue = 1.0f,
+        animationSpec = infiniteRepeatable(tween(420), RepeatMode.Reverse),
+        label = "Bar1"
+    )
+    val bar2 by infiniteTransition.animateFloat(
+        initialValue = 1.0f,
+        targetValue = 0.30f,
+        animationSpec = infiniteRepeatable(tween(340), RepeatMode.Reverse),
+        label = "Bar2"
+    )
+    val bar3 by infiniteTransition.animateFloat(
+        initialValue = 0.55f,
+        targetValue = 0.95f,
+        animationSpec = infiniteRepeatable(tween(480), RepeatMode.Reverse),
+        label = "Bar3"
+    )
+    Row(
+        modifier = modifier.size(width = 16.dp, height = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.5.dp),
+        verticalAlignment = Alignment.Bottom
+    ) {
+        Box(
+            modifier = Modifier
+                .width(3.5.dp)
+                .fillMaxHeight(bar1)
+                .clip(RoundedCornerShape(2.dp))
+                .background(color)
+        )
+        Box(
+            modifier = Modifier
+                .width(3.5.dp)
+                .fillMaxHeight(bar2)
+                .clip(RoundedCornerShape(2.dp))
+                .background(color)
+        )
+        Box(
+            modifier = Modifier
+                .width(3.5.dp)
+                .fillMaxHeight(bar3)
+                .clip(RoundedCornerShape(2.dp))
+                .background(color)
+        )
     }
 }
 
@@ -417,27 +522,25 @@ private fun FolderTrackRow(
 ) {
     val accent = LocalClusterAccent.current.primary
     val colors = LocalClusterColors.current
-    val shape = RoundedCornerShape(10.dp)
+    val shape = ClusterTokens.ItemShape
     val formattedIndex = remember(index) {
         val num = index + 1
         if (num < 10) "0$num" else num.toString()
     }
     val formattedDuration = remember(track.durationMs) {
-        val totalSeconds = (track.durationMs / 1000).coerceAtLeast(0)
-        val minutes = totalSeconds / 60
-        val seconds = totalSeconds % 60
-        val minStr = if (minutes < 10) "0$minutes" else minutes.toString()
-        val secStr = if (seconds < 10) "0$seconds" else seconds.toString()
-        "$minStr:$secStr"
+        ClusterTokens.formatMediaTime((track.durationMs / 1000L).coerceAtLeast(0L))
+    }
+    val showArtist = remember(track.artist) {
+        !ClusterTokens.isUnknownArtist(track.artist)
     }
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(if (isCurrent) accent.copy(alpha = 0.14f) else colors.backgroundSecondary)
+            .background(if (isCurrent) accent.copy(alpha = 0.16f) else colors.backgroundSecondary)
             .border(
-                width = 1.dp,
+                width = if (isCurrent) ClusterTokens.BorderActive else ClusterTokens.BorderDefault,
                 color = if (isCurrent) accent else colors.surfaceCardBorder,
                 shape = shape
             )
@@ -445,20 +548,22 @@ private fun FolderTrackRow(
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (isPlaying) {
-            Icon(
-                imageVector = Icons.Rounded.GraphicEq,
-                contentDescription = null,
-                tint = accent,
-                modifier = Modifier.size(20.dp)
-            )
-            Spacer(modifier = Modifier.width(12.dp))
+        if (isCurrent) {
+            Box(
+                modifier = Modifier.width(32.dp),
+                contentAlignment = Alignment.CenterStart
+            ) {
+                AnimatedEqualizerIcon(
+                    color = accent,
+                    isAnimating = isPlaying
+                )
+            }
         } else {
             Text(
                 text = formattedIndex,
-                color = if (isCurrent) accent else TextSecondary,
+                color = colors.textSecondary,
                 fontSize = 15.sp,
-                fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.SemiBold,
+                fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.width(32.dp)
             )
         }
@@ -466,32 +571,45 @@ private fun FolderTrackRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = track.title,
-                color = if (isCurrent) accent else TextPrimary,
+                color = if (isCurrent) accent else colors.textPrimary,
                 fontSize = 17.sp,
                 fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            Text(
-                text = track.artist,
-                color = TextSecondary,
-                fontSize = 13.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            if (showArtist) {
+                Text(
+                    text = track.artist,
+                    color = colors.textSecondary,
+                    fontSize = 15.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
 
         Spacer(modifier = Modifier.width(12.dp))
 
+        if (track.isVideo) {
+            Icon(
+                imageVector = Icons.Rounded.Movie,
+                contentDescription = null,
+                tint = if (isCurrent) accent else colors.textSecondary,
+                modifier = Modifier.size(16.dp)
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+        }
+
         Text(
             text = formattedDuration,
-            color = if (isCurrent) accent else TextSecondary,
-            fontSize = 14.sp,
+            color = if (isCurrent) accent else colors.textSecondary,
+            fontSize = 15.sp,
             fontWeight = FontWeight.Medium
         )
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun FullControlsBottomPlaybackBar(
     track: Track,
@@ -541,20 +659,31 @@ private fun FullControlsBottomPlaybackBar(
                 ) {
                     Text(
                         text = track.title,
-                        color = TextPrimary,
+                        color = colors.textPrimary,
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .basicMarquee(
+                                iterations = Int.MAX_VALUE,
+                                delayMillis = 2000,
+                                velocity = 28.dp
+                            )
                     )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = track.artist,
-                        color = TextSecondary,
-                        fontSize = 14.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    val (resolvedArtist, isFallback) = remember(track.artist, track.folderPath) {
+                        ClusterTokens.resolveDisplayArtist(track.artist, track.folderPath)
+                    }
+                    if (!resolvedArtist.isNullOrBlank()) {
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = resolvedArtist,
+                            color = if (isFallback) colors.textDisabled else colors.textSecondary,
+                            fontSize = 15.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
             }
 

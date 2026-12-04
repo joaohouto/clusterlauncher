@@ -6,6 +6,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -22,7 +23,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.VolumeDown
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Folder
@@ -33,6 +37,8 @@ import androidx.compose.material.icons.rounded.RepeatOne
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -44,6 +50,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
@@ -58,6 +65,8 @@ import com.joaohouto.clusterlauncher.ui.components.MetallicButton
 import com.joaohouto.clusterlauncher.ui.components.MetallicButtonStyle
 import com.joaohouto.clusterlauncher.ui.components.ProgressBarSlider
 import com.joaohouto.clusterlauncher.ui.components.SquareAlbumArt
+import com.joaohouto.clusterlauncher.ui.components.VideoPlayerSurface
+import com.joaohouto.clusterlauncher.ui.theme.ClusterTokens
 import com.joaohouto.clusterlauncher.ui.theme.DeepMetallicBackground
 import com.joaohouto.clusterlauncher.ui.theme.LocalClusterAccent
 import com.joaohouto.clusterlauncher.ui.theme.LocalClusterColors
@@ -115,6 +124,7 @@ fun PlayerScreen(
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.playbackState.collectAsState()
+    val activePlayer by viewModel.activePlayer.collectAsState()
     val currentTrack = state.currentTrack
     val accent = LocalClusterAccent.current
     val colors = LocalClusterColors.current
@@ -170,11 +180,11 @@ fun PlayerScreen(
                 .padding(horizontal = 20.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            // Top Bar: Folders (aligned right)
+            // Top Bar: Chip integrado de Pasta / Biblioteca (alinhado à direita)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 4.dp),
+                    .padding(top = 4.dp, bottom = 2.dp),
                 horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -184,16 +194,42 @@ fun PlayerScreen(
                     stringResource(R.string.btn_playlists_folders)
                 }
 
-                MetallicButton(
-                    onClick = onNavigateToFolders,
-                    icon = Icons.Rounded.Folder,
-                    text = folderButtonLabel,
-                    minSize = 76.dp,
-                    iconSize = 34.dp,
-                    textSize = 18.sp,
-                    contentPadding = PaddingValues(horizontal = 26.dp, vertical = 14.dp),
-                    contentDescription = stringResource(R.string.desc_back)
-                )
+                Surface(
+                    shape = ClusterTokens.CardCompactShape,
+                    color = colors.surfaceCard,
+                    border = BorderStroke(ClusterTokens.BorderDefault, colors.surfaceCardBorder),
+                    modifier = Modifier
+                        .height(52.dp)
+                        .clip(ClusterTokens.CardCompactShape)
+                        .clickable(onClick = onNavigateToFolders)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 18.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Folder,
+                            contentDescription = stringResource(R.string.desc_back),
+                            tint = accent.primary,
+                            modifier = Modifier.size(22.dp)
+                        )
+                        Text(
+                            text = folderButtonLabel,
+                            color = colors.textPrimary,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = colors.textSecondary,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                }
             }
 
             // Center Area: Album Art + Lyrics, Track Metadata & Progress Bar
@@ -212,11 +248,19 @@ fun PlayerScreen(
                         .heightIn(max = 220.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    SquareAlbumArt(
-                        uriOrPath = currentTrack?.path?.ifEmpty { currentTrack.uri },
-                        modifier = Modifier.fillMaxSize(),
-                        onDoubleTap = { viewModel.playPause() }
-                    )
+                    if (currentTrack?.isVideo == true && activePlayer != null) {
+                        VideoPlayerSurface(
+                            player = activePlayer,
+                            modifier = Modifier.fillMaxSize(),
+                            onDoubleTap = { viewModel.playPause() }
+                        )
+                    } else {
+                        SquareAlbumArt(
+                            uriOrPath = currentTrack?.path?.ifEmpty { currentTrack.uri },
+                            modifier = Modifier.fillMaxSize(),
+                            onDoubleTap = { viewModel.playPause() }
+                        )
+                    }
                 }
 
                 Column(
@@ -254,15 +298,16 @@ fun PlayerScreen(
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(18.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
 
-                    // Track Title (tapping when no track is playing opens Folder Browser)
+                    // Track Title (permite até 2 linhas na tela cheia do player)
                     Text(
                         text = currentTrack?.title ?: stringResource(R.string.no_track_playing),
-                        color = TextPrimary,
-                        fontSize = 38.sp,
+                        color = colors.textPrimary,
+                        fontSize = 34.sp,
+                        lineHeight = 40.sp,
                         fontWeight = FontWeight.Bold,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         modifier = if (currentTrack == null) {
                             Modifier.clickable { onNavigateToFolders() }
@@ -271,35 +316,49 @@ fun PlayerScreen(
                         }
                     )
 
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(6.dp))
 
-                    val unknownAlbumStr = stringResource(R.string.unknown_album)
-                    val artistAlbumText = buildString {
-                        append(currentTrack?.artist ?: stringResource(R.string.select_folder_to_play))
-                        if (!currentTrack?.album.isNullOrBlank() &&
-                            currentTrack?.album != unknownAlbumStr &&
-                            currentTrack?.album != "Álbum Desconhecido" &&
-                            currentTrack?.album != "Unknown Album"
-                        ) {
-                            append(" • ")
-                            append(currentTrack?.album)
+                    val (formattedSubtitle, isPureFallback) = remember(
+                        currentTrack?.artist,
+                        currentTrack?.album,
+                        currentTrack?.folderPath
+                    ) {
+                        if (currentTrack == null) {
+                            "" to false
+                        } else {
+                            ClusterTokens.formatArtistAndAlbum(
+                                artist = currentTrack.artist,
+                                album = currentTrack.album,
+                                folderPath = currentTrack.folderPath
+                            )
                         }
                     }
-                    Text(
-                        text = artistAlbumText,
-                        color = if (currentTrack == null) accent.primary else colors.textSecondary,
-                        fontSize = 22.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = if (currentTrack == null) {
-                            Modifier.clickable { onNavigateToFolders() }
-                        } else {
-                            Modifier
-                        }
-                    )
+                    val artistAlbumText = if (currentTrack == null) {
+                        stringResource(R.string.select_folder_to_play)
+                    } else {
+                        formattedSubtitle
+                    }
+                    if (artistAlbumText.isNotBlank()) {
+                        Text(
+                            text = artistAlbumText,
+                            color = when {
+                                currentTrack == null -> accent.primary
+                                isPureFallback -> colors.textDisabled
+                                else -> colors.textSecondary
+                            },
+                            fontSize = if (isPureFallback) 19.sp else 22.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = if (currentTrack == null) {
+                                Modifier.clickable { onNavigateToFolders() }
+                            } else {
+                                Modifier
+                            }
+                        )
+                    }
 
-                    Spacer(modifier = Modifier.height(28.dp))
+                    Spacer(modifier = Modifier.height(22.dp))
 
                     TrackProgressSection(
                         viewModel = viewModel,
@@ -312,7 +371,7 @@ fun PlayerScreen(
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            // Bottom 7-button Transport Controls Dock
+            // Bottom 7-button Transport Controls Dock (hierarquia reforçada: Play dominante, Volume discreto nas pontas)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -323,12 +382,13 @@ fun PlayerScreen(
             ) {
                 MetallicButton(
                     onClick = { viewModel.volumeDown() },
+                    style = MetallicButtonStyle.Subtle,
                     icon = Icons.AutoMirrored.Rounded.VolumeDown,
-                    minSize = 64.dp,
-                    iconSize = 36.dp,
+                    minSize = 56.dp,
+                    iconSize = 28.dp,
                     modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight(),
+                        .weight(0.80f)
+                        .height(86.dp),
                     contentDescription = stringResource(R.string.desc_volume_down)
                 )
 
@@ -336,11 +396,11 @@ fun PlayerScreen(
                     onClick = { viewModel.toggleShuffle() },
                     icon = Icons.Rounded.Shuffle,
                     isActive = state.isShuffleEnabled,
-                    minSize = 64.dp,
-                    iconSize = 36.dp,
+                    minSize = 60.dp,
+                    iconSize = 32.dp,
                     modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight(),
+                        .weight(0.95f)
+                        .height(98.dp),
                     contentDescription = stringResource(R.string.desc_shuffle)
                 )
 
@@ -348,10 +408,10 @@ fun PlayerScreen(
                     onClick = { viewModel.previous() },
                     icon = Icons.Rounded.SkipPrevious,
                     minSize = 64.dp,
-                    iconSize = 40.dp,
+                    iconSize = 38.dp,
                     modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight(),
+                        .weight(1.05f)
+                        .height(104.dp),
                     contentDescription = stringResource(R.string.desc_previous)
                 )
 
@@ -359,10 +419,10 @@ fun PlayerScreen(
                     onClick = { viewModel.playPause() },
                     style = MetallicButtonStyle.Accent,
                     icon = if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                    minSize = 78.dp,
-                    iconSize = 46.dp,
+                    minSize = 84.dp,
+                    iconSize = 50.dp,
                     modifier = Modifier
-                        .weight(1.35f)
+                        .weight(1.55f)
                         .fillMaxHeight(),
                     contentDescription = if (state.isPlaying) stringResource(R.string.desc_pause) else stringResource(R.string.desc_play)
                 )
@@ -371,10 +431,10 @@ fun PlayerScreen(
                     onClick = { viewModel.next() },
                     icon = Icons.Rounded.SkipNext,
                     minSize = 64.dp,
-                    iconSize = 40.dp,
+                    iconSize = 38.dp,
                     modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight(),
+                        .weight(1.05f)
+                        .height(104.dp),
                     contentDescription = stringResource(R.string.desc_next)
                 )
 
@@ -388,22 +448,23 @@ fun PlayerScreen(
                     onClick = { viewModel.cycleRepeatMode() },
                     icon = repeatIcon,
                     isActive = isRepeatActive,
-                    minSize = 64.dp,
-                    iconSize = 36.dp,
+                    minSize = 60.dp,
+                    iconSize = 32.dp,
                     modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight(),
+                        .weight(0.95f)
+                        .height(98.dp),
                     contentDescription = stringResource(R.string.desc_repeat)
                 )
 
                 MetallicButton(
                     onClick = { viewModel.volumeUp() },
+                    style = MetallicButtonStyle.Subtle,
                     icon = Icons.AutoMirrored.Rounded.VolumeUp,
-                    minSize = 64.dp,
-                    iconSize = 36.dp,
+                    minSize = 56.dp,
+                    iconSize = 28.dp,
                     modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight(),
+                        .weight(0.80f)
+                        .height(86.dp),
                     contentDescription = stringResource(R.string.desc_volume_up)
                 )
             }
